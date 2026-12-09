@@ -1,0 +1,71 @@
+openapi: 3.1.0
+info:
+  title: Tracker (workouts, food, body metrics)
+  version: 1.0.0
+  description: |
+    Personal fitness tracker. Units: lbs, miles, inches, kcal. Dates are YYYY-MM-DD.
+    Call GET / first to get the full list of tables and columns.
+    Typical flows:
+      - "I ate X"        → insert into food_logs (estimate calories/protein_g/carbs_g/fat_g, set meal)
+      - "how am I doing" → action=today
+      - "build me a plan"→ insert workout_plans (active=true), then insert plan_days with plan_id
+      - "I weighed 190"  → insert into body_metrics
+servers:
+  - url: https://YOUR-PROJECT-REF.supabase.co/functions/v1/muse
+security:
+  - bearer: []
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      description: The MUSE_TOKEN secret.
+paths:
+  /:
+    get:
+      operationId: describeTracker
+      summary: Describe all tables, columns and actions
+      responses:
+        "200": { description: Schema description }
+    post:
+      operationId: trackerAction
+      summary: Read or write tracker data
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action:
+                  type: string
+                  enum: [today, summary, select, insert, update, delete]
+                table:
+                  type: string
+                  enum: [profiles, food_logs, foods, workout_plans, plan_days, workouts, workout_sets, cardio, body_metrics]
+                rows:
+                  description: For insert. One object or an array of objects.
+                  oneOf: [{ type: object }, { type: array, items: { type: object } }]
+                id: { type: string, description: For update/delete. Row uuid. }
+                values: { type: object, description: For update. Columns to change. }
+                filters:
+                  type: object
+                  description: 'For select. {"logged_on":"2026-12-09"} or {"performed_on":{"gte":"2026-12-01"}}'
+                order: { type: string, description: 'For select. Column name, prefix with - for descending.' }
+                limit: { type: integer }
+                from: { type: string, description: For summary. Start date. }
+                to: { type: string, description: For summary. End date. }
+            examples:
+              logFood:
+                value: { action: insert, table: food_logs, rows: { meal: lunch, name: Chipotle chicken bowl, calories: 780, protein_g: 55, carbs_g: 82, fat_g: 24 } }
+              today:
+                value: { action: today }
+              weighIn:
+                value: { action: insert, table: body_metrics, rows: { weight_lbs: 189.4 } }
+              setTargets:
+                value: { action: update, table: profiles, values: { calorie_target: 2300, protein_target: 190 } }
+      responses:
+        "200": { description: Result rows in "data" }
+        "400": { description: Error message in "error" }
+        "401": { description: Bad token }

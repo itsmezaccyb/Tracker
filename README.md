@@ -1,1 +1,60 @@
 # Tracker
+
+A home-screen web app (PWA) for workouts, cardio, calories/macros and body weight, backed by Supabase. Muse can read and write the same data.
+
+**Screens**
+- **Today:** calorie ring (target + burned − eaten), macro bars, today's planned workout, quick-log buttons, streak
+- **Food:** day-by-day log grouped by meal, quick add, saved foods
+- **Train:** active plan (by weekday), workout logger (prefilled from the plan), cardio, history, best lifts / estimated 1RM
+- **Progress:** weight chart with 7-day trend and goal line, this week compared with last week, weigh-in history
+
+Entries Muse adds get a purple **muse** tag. The app updates live when Muse writes.
+
+---
+
+## Setup (about 15 minutes)
+
+### 1. Supabase project
+1. Create a project at supabase.com.
+2. **SQL Editor** → paste and run `supabase/migrations/0001_tracker_schema.sql`.
+3. **Authentication → Email Templates → Magic Link**: add the code to the email so you can sign in from the home-screen app (on iPhone, tapping the link opens Safari instead):
+   ```html
+   <h2>Your Tracker code: {{ .Token }}</h2>
+   <p>Or <a href="{{ .ConfirmationURL }}">tap to sign in</a> in the browser.</p>
+   ```
+4. **Authentication → URL Configuration**: set *Site URL* to your Vercel URL (after step 2), e.g. `https://tracker-xyz.vercel.app`.
+5. Optional, once you've signed in: **Authentication → Sign In / Providers** → turn off *Allow new users to sign up*, so nobody else can create an account.
+
+### 2. Vercel
+1. vercel.com → *Add New → Project* → import `itsmezaccyb/Tracker` (Vite is detected automatically).
+2. Add these environment variables (from Supabase → *Connect* or Project Settings → API):
+   - `VITE_SUPABASE_URL` = `https://YOUR-REF.supabase.co`
+   - `VITE_SUPABASE_ANON_KEY` = the anon / publishable key (safe to put in the browser; RLS protects your data)
+3. Deploy. Every push to the repo redeploys.
+
+### 3. iPhone
+Open the Vercel URL in **Safari** → Share → **Add to Home Screen**. Open the app from your home screen, enter your email, and type the code from the email.
+
+### 4. Muse
+See [`muse/MUSE_SETUP.md`](muse/MUSE_SETUP.md).
+
+---
+
+## Local development
+```bash
+cp .env.example .env.local   # fill in values
+npm install
+npm run dev
+```
+
+## Layout
+```
+src/App.jsx                  tabs, sheets, auth gate
+src/screens/                 Today, Food, Train, Progress, Auth
+src/components/forms.jsx     log food / workout / cardio / weight, plan editor, settings
+src/components/ui.jsx        ring, charts, sheet, icons
+src/lib/data.js              query hook, live sync, helpers
+supabase/migrations/         database schema + RLS
+supabase/functions/muse/     token-protected API for Muse
+muse/                        Muse setup + OpenAPI spec
+```

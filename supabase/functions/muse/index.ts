@@ -1,0 +1,189 @@
+// Muse API: a small, token-protected door into the tracker tables.
+//
+// Auth:  header  "Authorization: Bearer <MUSE_TOKEN>"   (or "x-muse-token: <MUSE_TOKEN>")
+// Secrets required on the function: MUSE_TOKEN, OWNER_USER_ID
+//
+//   GET  /muse                → JSON description of every table and action
+//   POST /muse  { "action": "...", "table": "...", ... }
+//
+// actions:
+//   select  { table, filters?, order?, limit? }       filters: {"logged_on":"2026-12-09"} or {"logged_on":{"gte":"2026-12-01"}}
+//   insert  { table, rows: {...} | [{...}] }
+//   update  { table, id, values: {...} }
+//   delete  { table, id }
+//   summary { from?, to? }                            daily totals + targets
+//   today   {}                                        everything for today in one call
+//
+// user_id is always forced to OWNER_USER_ID, so Muse can only touch the owner's data.
+
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const TABLES: Record<string, { description: string; columns: Record<string, string> }> = {
+  profiles: {
+    description: "Daily targets and goal weight. Exactly one row. Use update with id = owner user id, or action=insert is ignored.",
+    columns: {
+      calorie_target: "integer kcal/day", protein_target: "integer g/day", carbs_target: "integer g/day",
+      fat_target: "integer g/day", goal_weight_lbs: "number", display_name: "text",
+    },
+  },
+  food_logs: {
+    description: "Food eaten. One row per item. calories/macros are TOTALS for the entry.",
+    columns: {
+      logged_on: "date YYYY-MM-DD (default today)", meal: "breakfast|lunch|dinner|snack",
+      name: "text (required)", servings: "number (default 1)", calories: "integer", protein_g: "number",
+      carbs_g: "number", fat_g: "number", food_id: "uuid of saved food (optional)", notes: "text",
+    },
+  },
+  foods: {
+    description: "Saved foods / meals for quick re-logging. Macros per serving.",
+    columns: { name: "text (required)", serving: "text e.g. '1 cup'", calories: "integer", protein_g: "number", carbs_g: "number", fat_g: "number" },
+  },
+  workout_plans: {
+    description: "Training programs. Keep only one active=true.",
+    columns: { name: "text (required)", description: "text", active: "boolean" },
+  },
+  plan_days: {
+    description: "Days of a plan. day_of_week 0=Sun..6=Sat. exercises = [{name, sets, reps, weight_lbs, notes}].",
+    columns: { plan_id: "uuid (required)", day_of_week: "0-6 or null", title: "text (required)", exercises: "json array", position: "integer order" },
+  },
+  workouts: {
+    description: "Completed strength sessions.",
+    columns: { performed_on: "date", title: "text (required)", plan_day_id: "uuid optional", duration_min: "integer", notes: "text" },
+  },
+  workout_sets: {
+    description: "Sets for a workout.",
+    columns: { workout_id: "uuid (required)", exercise: "text (required)", set_number: "integer", reps: "integer", weight_lbs: "number", rpe: "number" },
+  },
+  cardio: {
+    description: "Cardio / activity sessions.",
+    columns: {
+      performed_on: "date", activity: "run|walk|bike|row|swim|other (required)", duration_min: "number",
+      distance_mi: "number", calories_burned: "integer", avg_hr: "integer", steps: "integer", notes: "text",
+    },
+  },
+  body_metrics: {
+    description: "Weigh-ins / measurements.",
+    columns: { measured_on: "date", weight_lbs: "number", body_fat_pct: "number", waist_in: "number", notes: "text" },
+  },
+};
+const WITH_SOURCE = new Set(["food_logs", "workouts", "cardio", "body_metrics"]);
+const OPS = new Set(["eq", "neq", "gt", "gte", "lt", "lte", "like", "ilike"]);
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-muse-token, content-type, apikey",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+};
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body, null, 2), { status, headers: { ...cors, "Content-Type": "application/json" } });
+
+function timingSafeEqual(a: string, b: string) {
+  if (a.length !== b.length) return false;
+  let r = 0;
+  for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return r === 0;
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+
+  const TOKEN = Deno.env.get("MUSE_TOKEN") ?? "";
+  const OWNER = Deno.env.get("OWNER_USER_ID") ?? "";
+  if (!TOKEN || !OWNER) return json({ error: "Function not configured: set MUSE_TOKEN and OWNER_USER_ID secrets." }, 500);
+
+  const given = req.headers.get("x-muse-token") ?? (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
+  if (!timingSafeEqual(given, TOKEN)) return json({ error: "unauthorized" }, 401);
+
+  if (req.method === "GET") {
+    return json({
+      about: "Tracker API for Muse. Units: lbs, miles, inches, kcal. Dates YYYY-MM-DD. POST JSON with an action.",
+      actions: {
+        today: {}, summary: { from: "date?", to: "date?" },
+        select: { table: "name", filters: "{col: value | {op: value}} ops: eq,neq,gt,gte,lt,lte,like,ilike", order: "col or -col", limit: "number" },
+        insert: { table: "name", rows: "object or array" },
+        update: { table: "name", id: "uuid", values: "object" },
+        delete: { table: "name", id: "uuid" },
+      },
+      tables: TABLES,
+    });
+  }
+  if (req.method !== "POST") return json({ error: "use GET or POST" }, 405);
+
+  let body: any;
+  try { body = await req.json(); } catch { return json({ error: "body must be JSON" }, 400); }
+
+  const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
+    auth: { persistSession: false },
+  });
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: Deno.env.get("OWNER_TZ") ?? "America/Los_Angeles" }).format(new Date());
+  const { action, table } = body ?? {};
+
+  if (action === "today" || action === "summary") {
+    const from = action === "today" ? today : body.from ?? today;
+    const to = action === "today" ? today : body.to ?? today;
+    const [profile, days, food, workouts, cardio, weight] = await Promise.all([
+      db.from("profiles").select("*").eq("user_id", OWNER).maybeSingle(),
+      db.from("daily_summary").select("*").eq("user_id", OWNER).gte("day", from).lte("day", to).order("day"),
+      action === "today" ? db.from("food_logs").select("*").eq("user_id", OWNER).eq("logged_on", today).order("created_at") : null,
+      action === "today" ? db.from("workouts").select("*, workout_sets(*)").eq("user_id", OWNER).eq("performed_on", today) : null,
+      action === "today" ? db.from("cardio").select("*").eq("user_id", OWNER).eq("performed_on", today) : null,
+      db.from("body_metrics").select("measured_on, weight_lbs").eq("user_id", OWNER).not("weight_lbs", "is", null)
+        .order("measured_on", { ascending: false }).limit(1).maybeSingle(),
+    ]);
+    return json({
+      date: today, targets: profile.data, days: days.data ?? [], latest_weight: weight.data,
+      ...(action === "today" ? { food_logs: food?.data, workouts: workouts?.data, cardio: cardio?.data } : {}),
+    });
+  }
+
+  if (!TABLES[table]) return json({ error: `unknown table '${table}'`, tables: Object.keys(TABLES) }, 400);
+  const pk = table === "profiles" ? "user_id" : "id";
+
+  if (action === "select") {
+    let q = db.from(table).select(table === "workouts" ? "*, workout_sets(*)" : "*").eq("user_id", OWNER);
+    for (const [col, v] of Object.entries(body.filters ?? {})) {
+      if (v && typeof v === "object") {
+        for (const [op, val] of Object.entries(v as Record<string, unknown>)) {
+          if (!OPS.has(op)) return json({ error: `bad operator ${op}` }, 400);
+          q = (q as any)[op](col, val);
+        }
+      } else q = q.eq(col, v as any);
+    }
+    if (body.order) {
+      const desc = String(body.order).startsWith("-");
+      q = q.order(String(body.order).replace(/^-/, ""), { ascending: !desc });
+    }
+    q = q.limit(Math.min(Number(body.limit) || 100, 1000));
+    const { data, error } = await q;
+    return error ? json({ error: error.message }, 400) : json({ data });
+  }
+
+  if (action === "insert") {
+    if (table === "profiles") return json({ error: "profiles has one row; use update with id = owner id" }, 400);
+    const rows = (Array.isArray(body.rows) ? body.rows : [body.rows]).filter(Boolean).map((r: any) => {
+      const { id: _id, user_id: _u, ...rest } = r;
+      return { ...rest, user_id: OWNER, ...(WITH_SOURCE.has(table) ? { source: "muse" } : {}) };
+    });
+    if (!rows.length) return json({ error: "rows required" }, 400);
+    const { data, error } = await db.from(table).insert(rows).select();
+    return error ? json({ error: error.message }, 400) : json({ data });
+  }
+
+  if (action === "update") {
+    const id = table === "profiles" ? OWNER : body.id;
+    if (!id || !body.values) return json({ error: "id and values required" }, 400);
+    const { id: _i, user_id: _u, ...values } = body.values;
+    if (table === "profiles") values.updated_at = new Date().toISOString();
+    const { data, error } = await db.from(table).update(values).eq(pk, id).eq("user_id", OWNER).select();
+    return error ? json({ error: error.message }, 400) : json({ data });
+  }
+
+  if (action === "delete") {
+    if (table === "profiles") return json({ error: "cannot delete profile" }, 400);
+    if (!body.id) return json({ error: "id required" }, 400);
+    const { data, error } = await db.from(table).delete().eq("id", body.id).eq("user_id", OWNER).select();
+    return error ? json({ error: error.message }, 400) : json({ data });
+  }
+
+  return json({ error: "unknown action. use GET for docs." }, 400);
+});
