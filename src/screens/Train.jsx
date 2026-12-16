@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
-import { useQuery } from '../lib/data'
+import { useQuery, normalizePlan } from '../lib/data'
 import { ClipboardList, Dumbbell, Footprints, Plus, ArrowLeftRight } from 'lucide-react'
 import { today, addDays, parse, pretty, DAYS } from '../lib/date'
 
@@ -28,7 +28,8 @@ export default function Train({ open }) {
 }
 
 function Plan({ open }) {
-  const plan = useQuery(() => supabase.from('workout_plans').select('*, plan_days(*)').eq('active', true).limit(1).maybeSingle(), [])
+  const plan = useQuery(() => supabase.from('workout_plans').select('*, plan_days(*)').eq('active', true).limit(1).maybeSingle()
+    .then((r) => ({ ...r, data: normalizePlan(r.data) })), [])
   const dow = parse(today()).getDay()
   if (plan.loading) return null
   if (!plan.data)
@@ -53,7 +54,7 @@ function Plan({ open }) {
       {days.map((d) => (
         <div key={d.id} className="card" style={d.day_of_week === dow ? { outline: '2px solid var(--accent)' } : null}>
           <h2>
-            <span>{d.day_of_week == null ? 'Any day' : DAYS[d.day_of_week]} · <span style={{ color: 'var(--text)' }}>{d.title}</span></span>
+            <span>{d.day_of_week == null ? `Day ${days.indexOf(d) + 1}` : DAYS[d.day_of_week]} · <span style={{ color: 'var(--text)' }}>{d.title}</span></span>
             <button className="btn sm" onClick={() => open('workout', { planDay: d })} title="Log the whole day at once">Log all</button>
           </h2>
           {(d.exercises ?? []).map((e, i) => (

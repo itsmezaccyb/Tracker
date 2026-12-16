@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ArrowLeftRight, Check, History, Plus, Search, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
-import { useQuery, save } from '../lib/data'
+import { useQuery, save, normalizePlan, normalizeExercise } from '../lib/data'
 import { today, pretty } from '../lib/date'
 import { MUSCLES, catalog, findExercise, alternatives } from '../lib/exercises'
 import { addExerciseToDay, lastTime } from '../lib/workouts'
@@ -29,7 +29,8 @@ export function ExerciseSheet({ onClose, name: initialName, planDay, date = toda
 function Picker({ list, planDay, date, onPick }) {
   const [q, setQ] = useState('')
   const [muscle, setMuscle] = useState(null)
-  const plan = useQuery(() => supabase.from('workout_plans').select('plan_days(*)').eq('active', true).limit(1).maybeSingle(), [])
+  const plan = useQuery(() => supabase.from('workout_plans').select('plan_days(*)').eq('active', true).limit(1).maybeSingle()
+    .then((r) => ({ ...r, data: normalizePlan(r.data) })), [])
   const done = useDone(date)
   const recent = useQuery(() => supabase.from('workout_sets').select('exercise, created_at').order('created_at', { ascending: false }).limit(200), [])
 
@@ -109,7 +110,7 @@ function useDone(date) {
 // ───────────────────────── enter sets ─────────────────────────
 function LogSets({ name, setName, list, planDay, date, onDone }) {
   const info = findExercise(list, name)
-  const planEx = (planDay?.exercises ?? []).find((e) => norm(e.name) === norm(name))
+  const planEx = (planDay?.exercises ?? []).map(normalizeExercise).find((e) => norm(e.name) === norm(name))
   const alts = alternatives(list, name, planEx?.alternates ?? [])
   const [prev, setPrev] = useState(undefined)
   const [sets, setSets] = useState(null)

@@ -62,3 +62,23 @@ export function parseExercise(line) {
 }
 export const formatExercise = (e) =>
   `${e.name} ${e.sets ?? 3}x${e.reps ?? 10}${e.weight_lbs ? ` @${e.weight_lbs}` : ''}${e.alternates?.length ? ` | alt: ${e.alternates.join(', ')}` : ''}`
+
+// Plan exercises can come from the app ({name}) or from Muse, which may write
+// {exercise}, "A or B" names, and weights inside notes ("start ~205", "50s").
+// Normalize to { name, sets, reps, weight_lbs, notes, alternates }.
+export function normalizeExercise(e) {
+  if (typeof e === 'string') e = { name: e }
+  const raw = String(e?.name ?? e?.exercise ?? e?.title ?? '').trim()
+  const parts = raw.split(/\s+or\s+/i).map((p) => p.trim()).filter(Boolean)
+  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1)
+  const name = cap(parts[0] ?? raw)
+  const alternates = [...parts.slice(1).map(cap), ...(e?.alternates ?? [])]
+  let weight = e?.weight_lbs ?? e?.weight ?? null
+  if (weight == null && e?.notes) {
+    const m = String(e.notes).match(/(\d{2,4})/)
+    if (m) weight = Number(m[1])
+  }
+  return { ...e, name, sets: e?.sets ?? 3, reps: e?.reps ?? '10', weight_lbs: weight, alternates: [...new Set(alternates)] }
+}
+export const normalizeDay = (d) => (d ? { ...d, exercises: (d.exercises ?? []).map(normalizeExercise).filter((x) => x.name) } : d)
+export const normalizePlan = (p) => (p ? { ...p, plan_days: (p.plan_days ?? []).map(normalizeDay) } : p)

@@ -68,6 +68,8 @@ Tables:
 - profiles: one row with my calorie_target, protein_target, carbs_target, fat_target, goal_weight_lbs.
 - workout_plans (name, description, active) + plan_days (plan_id, day_of_week 0=Sun..6=Sat, title, position,
   exercises = JSON array [{"name","sets","reps","weight_lbs","notes","alternates":["similar exercise", ...]}]).
+  Use the key "name" (not "exercise"), ONE exercise per name (put options like "or leg press" in alternates),
+  and weight_lbs as a number. day_of_week can be null for a rotation plan; the app then suggests the next day in order.
   Keep only one plan active=true. Give each exercise 2-3 alternates that hit the same muscles.
 - exercises: custom exercises (name, muscle: Chest|Back|Shoulders|Biceps|Triceps|Quads|Hamstrings|Glutes|Calves|Core, equipment).
 - daily_summary (view): per-day totals.

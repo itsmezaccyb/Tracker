@@ -1,5 +1,6 @@
+import { useState } from 'react'
 import { supabase } from '../lib/supabase'
-import { useQuery, sum } from '../lib/data'
+import { useQuery, sum, normalizePlan } from '../lib/data'
 import { today, addDays, parse, DAYS } from '../lib/date'
 import { Flame, Settings, Utensils, Dumbbell, Footprints, Scale, Check, Plus } from 'lucide-react'
 
@@ -20,7 +21,11 @@ export default function Today({ profile, open }) {
   const food = useQuery(() => supabase.from('food_logs').select('*').eq('logged_on', t).order('created_at'), [t])
   const cardio = useQuery(() => supabase.from('cardio').select('*').eq('performed_on', t), [t])
   const workouts = useQuery(() => supabase.from('workouts').select('*, workout_sets(*)').eq('performed_on', t), [t])
-  const plan = useQuery(() => supabase.from('workout_plans').select('*, plan_days(*)').eq('active', true).limit(1).maybeSingle(), [])
+  const plan = useQuery(() => supabase.from('workout_plans').select('*, plan_days(*)').eq('active', true).limit(1).maybeSingle()
+    .then((r) => ({ ...r, data: normalizePlan(r.data) })), [])
+  const lastPlanned = useQuery(() => supabase.from('workouts').select('plan_day_id, performed_on').not('plan_day_id', 'is', null)
+    .lt('performed_on', t).order('performed_on', { ascending: false }).order('created_at', { ascending: false }).limit(1).maybeSingle(), [t])
+  const [pick, setPick] = useState(null)
   const days = useQuery(() => supabase.from('daily_summary').select('*').gte('day', addDays(t, -120)), [t])
   const weight = useQuery(() => supabase.from('body_metrics').select('weight_lbs, measured_on').not('weight_lbs', 'is', null).order('measured_on', { ascending: false }).limit(1).maybeSingle(), [])
 
@@ -28,7 +33,18 @@ export default function Today({ profile, open }) {
   const burned = sum(cardio.data, 'calories_burned')
   const target = profile?.calorie_target ?? 2200
   const left = target + burned - eaten
-  const planned = (plan.data?.plan_days ?? []).filter((d) => d.day_of_week === dow).sort((a, b) => a.position - b.position)
+  // Which plan day is today: one scheduled for this weekday; otherwise (unscheduled
+  // rotation plans) the day already started today, else the one after the last done.
+  const allDays = [...(plan.data?.plan_days ?? [])].sort((a, b) => a.position - b.position)
+  const scheduled = allDays.filter((d) => d.day_of_week === dow)
+  const rotation = allDays.filter((d) => d.day_of_week == null)
+  let auto = scheduled
+  if (!auto.length && rotation.length) {
+    const started = (workouts.data ?? []).map((w) => rotation.find((d) => d.id === w.plan_day_id)).find(Boolean)
+    const i = rotation.findIndex((d) => d.id === lastPlanned.data?.plan_day_id)
+    auto = [started ?? rotation[(i + 1) % rotation.length]]
+  }
+  const planned = pick ? [allDays.find((d) => d.id === pick)].filter(Boolean) : auto
   // exercise name → "185×8, 185×8" for everything logged today
   const doneEx = new Map()
   const exWorkout = new Map()
@@ -90,6 +106,13 @@ export default function Today({ profile, open }) {
       <div className="col">
       <div className="card">
         <h2>Today's training {plan.data && <span className="chip">{plan.data.name}</span>}</h2>
+        {allDays.length > 1 && (
+          <div className="chips" style={{ marginBottom: 12 }}>
+            {allDays.map((d) => (
+              <button key={d.id} className={`chip-btn ${planned[0]?.id === d.id ? 'on' : ''}`} onClick={() => setPick(d.id)}>{d.title}</button>
+            ))}
+          </div>
+        )}
         {planned.map((d) => (
           <div key={d.id} style={{ marginBottom: 6 }}>
             <div className="row between" style={{ marginBottom: 2 }}>
