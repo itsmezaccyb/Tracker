@@ -11,7 +11,7 @@ This is a single endpoint (`supabase/functions/muse`) protected by a secret toke
 ### 1. Deploy the function
 Pick one of these:
 - **Dashboard:** Supabase → Edge Functions → *Deploy a new function* → *Via Editor* → name it `muse` → paste `supabase/functions/muse/index.ts` → Deploy. Then open the function's settings and turn **"Verify JWT" OFF** (the function checks its own token).
-- **CLI:** `supabase functions deploy muse --no-verify-jwt --project-ref YOUR-REF`
+- **CLI:** `supabase functions deploy muse --no-verify-jwt --project-ref ktlmyeokxaapalumtnww`
 
 ### 2. Set its secrets
 Supabase → Edge Functions → **Secrets**:
@@ -24,13 +24,13 @@ Supabase → Edge Functions → **Secrets**:
 
 ### 3. Test it
 ```bash
-curl https://YOUR-REF.supabase.co/functions/v1/muse -H "Authorization: Bearer YOUR_MUSE_TOKEN"
+curl https://ktlmyeokxaapalumtnww.supabase.co/functions/v1/muse -H "Authorization: Bearer YOUR_MUSE_TOKEN"
 ```
 You should get back a JSON description of every table.
 
 ### 4. Add it to Muse
 In Muse, add a custom connector / API integration:
-- **Base URL:** `https://YOUR-REF.supabase.co/functions/v1/muse`
+- **Base URL:** `https://ktlmyeokxaapalumtnww.supabase.co/functions/v1/muse`
 - **Auth:** Bearer token = your `MUSE_TOKEN`
 - **Spec:** upload `muse/openapi.yaml` after replacing `YOUR-PROJECT-REF` in it
 
@@ -43,7 +43,7 @@ Then paste the **instructions block** below into Muse's custom instructions / me
 Muse supports MCP custom connectors (remote / streamable HTTP). This route gives Muse **full** SQL access to the project, so keep the tracker in its own project.
 
 - **Official Supabase MCP:** add a custom MCP connector with the URL
-  `https://mcp.supabase.com/mcp?project_ref=YOUR-REF&features=database,docs`
+  `https://mcp.supabase.com/mcp?project_ref=ktlmyeokxaapalumtnww&features=database,docs`
   and sign in with your Supabase account when prompted (OAuth). Add `&read_only=true` if you only want Muse to read.
 - **Through a gateway** (Composio, AnythingMCP and similar), if Muse won't take the URL directly: connect Supabase in the gateway, then add the gateway's MCP URL to Muse.
 

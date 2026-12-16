@@ -174,6 +174,17 @@ begin
 end $$;
 create trigger on_auth_user_created after insert on auth.users
   for each row execute function public.handle_new_user();
+-- Only the trigger should run this, never the public API.
+revoke execute on function public.handle_new_user() from public, anon, authenticated;
+
+-- Indexes on foreign keys / per-user lookups.
+create index foods_user on public.foods (user_id);
+create index food_logs_food on public.food_logs (food_id);
+create index workout_plans_user on public.workout_plans (user_id);
+create index plan_days_plan on public.plan_days (plan_id);
+create index plan_days_user on public.plan_days (user_id);
+create index workouts_plan_day on public.workouts (plan_day_id);
+create index workout_sets_user on public.workout_sets (user_id);
 
 -- Live updates in the app when Muse writes something.
 alter publication supabase_realtime add table

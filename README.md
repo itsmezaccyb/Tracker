@@ -14,9 +14,9 @@ Entries Muse adds get a purple **muse** tag. The app updates live when Muse writ
 
 ## Setup (about 15 minutes)
 
-### 1. Supabase project
-1. Create a project at supabase.com.
-2. **SQL Editor** → paste and run `supabase/migrations/0001_tracker_schema.sql`.
+### 1. Supabase project (`ktlmyeokxaapalumtnww`)
+1. ✅ Schema applied (`supabase/migrations/0001_tracker_schema.sql`).
+2. ✅ `muse` edge function deployed (verify JWT off).
 3. **Authentication → Email Templates → Magic Link**: add the code to the email so you can sign in from the home-screen app (on iPhone, tapping the link opens Safari instead):
    ```html
    <h2>Your Tracker code: {{ .Token }}</h2>
@@ -27,9 +27,7 @@ Entries Muse adds get a purple **muse** tag. The app updates live when Muse writ
 
 ### 2. Vercel
 1. vercel.com → *Add New → Project* → import `itsmezaccyb/Tracker` (Vite is detected automatically).
-2. Add these environment variables (from Supabase → *Connect* or Project Settings → API):
-   - `VITE_SUPABASE_URL` = `https://YOUR-REF.supabase.co`
-   - `VITE_SUPABASE_ANON_KEY` = the anon / publishable key (safe to put in the browser; RLS protects your data)
+2. No environment variables needed: `.env.production` already holds the project URL and publishable key (both are public by design; row-level security protects the data).
 3. Deploy. Every push to the repo redeploys.
 
 ### 3. iPhone

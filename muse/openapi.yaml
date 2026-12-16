@@ -11,7 +11,7 @@ info:
       - "build me a plan"→ insert workout_plans (active=true), then insert plan_days with plan_id
       - "I weighed 190"  → insert into body_metrics
 servers:
-  - url: https://YOUR-PROJECT-REF.supabase.co/functions/v1/muse
+  - url: https://ktlmyeokxaapalumtnww.supabase.co/functions/v1/muse
 security:
   - bearer: []
 components:
