@@ -55,6 +55,7 @@ export default function Progress({ profile, open }) {
         <button className="btn sm primary" onClick={() => open('weight')}>+ Weigh-in</button>
       </div>
 
+      <div className="dash">
       <div className="card">
         <h2>
           <span>Weight</span>
@@ -82,6 +83,8 @@ export default function Progress({ profile, open }) {
           <Stat label="Workouts" v={thisW.workouts} prev={lastW.workouts} />
           <Stat label="Cardio" v={thisW.cardio} prev={lastW.cardio} />
         </div>
+      </div>
+
       </div>
 
       <div className="card">

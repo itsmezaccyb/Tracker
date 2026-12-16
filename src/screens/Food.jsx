@@ -41,6 +41,7 @@ export default function Food({ profile, open }) {
               <MacroBar label="F" value={sum(logs.data, 'fat_g')} target={profile?.fat_target} color="var(--fat)" />
             </div>
           </div>
+          <div className="cardgrid">
           {MEALS.map((m) => {
             const items = (logs.data ?? []).filter((x) => x.meal === m)
             return (
@@ -68,6 +69,7 @@ export default function Food({ profile, open }) {
               </div>
             )
           })}
+          </div>
         </>
       ) : (
         <SavedFoods />

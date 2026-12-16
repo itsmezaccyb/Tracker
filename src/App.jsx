@@ -63,11 +63,19 @@ function Main({ session }) {
       {tab === 'progress' && <Progress {...p} />}
 
       <nav className="tabs">
+        <div className="brand">Track<span>er</span></div>
         {TABS.map(([k, label, Icon]) => (
           <button key={k} className={tab === k ? 'on' : ''} onClick={() => { setTab(k); window.scrollTo(0, 0) }}>
             <Icon />{label}
           </button>
         ))}
+        <button className="account" onClick={() => open('settings')} title="Goals, account & sign out">
+          <span className="avatar">{(profile.data?.display_name || session.user.email || '?')[0].toUpperCase()}</span>
+          <span className="who">
+            <b>{profile.data?.display_name || 'Account'}</b>
+            <small>{session.user.email}</small>
+          </span>
+        </button>
       </nav>
 
       {sheet?.kind === 'food' && <FoodSheet onClose={close} {...sheet.props} />}

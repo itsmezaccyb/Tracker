@@ -48,6 +48,7 @@ function Plan({ open }) {
         </div>
         <button className="btn sm" onClick={() => open('plan', { plan: plan.data, days })}>Edit</button>
       </div>
+      <div className="cardgrid">
       {days.map((d) => (
         <div key={d.id} className="card" style={d.day_of_week === dow ? { outline: '2px solid var(--accent)' } : null}>
           <h2>
@@ -59,6 +60,7 @@ function Plan({ open }) {
           ))}
         </div>
       ))}
+      </div>
     </>
   )
 }
@@ -75,7 +77,7 @@ function History({ open }) {
 
   if (workouts.loading || cardio.loading) return null
   if (!items.length) return <div className="card empty">No sessions in the last 60 days</div>
-  return Object.entries(byDate).map(([date, its]) => (
+  return <div className="cardgrid">{Object.entries(byDate).map(([date, its]) => (
     <div className="card" key={date}>
       <h2>{pretty(date)}</h2>
       {its.map((it) =>
@@ -98,7 +100,7 @@ function History({ open }) {
         ),
       )}
     </div>
-  ))
+  ))}</div>
 }
 
 function summarize(sets = []) {

@@ -43,6 +43,8 @@ export default function Today({ profile, open }) {
         </div>
       </div>
 
+      <div className="dash">
+      <div className="col">
       <div className="card" onClick={() => open('food')} style={{ cursor: 'pointer' }}>
         <div className="row" style={{ gap: 18 }}>
           <Ring value={eaten} max={target + burned} size={150} stroke={16}>
@@ -70,6 +72,8 @@ export default function Today({ profile, open }) {
         ))}
       </div>
 
+      </div>
+      <div className="col">
       <div className="card">
         <h2>Today's training {plan.data && <span className="chip">{plan.data.name}</span>}</h2>
         {planned.map((d) => (
@@ -106,6 +110,20 @@ export default function Today({ profile, open }) {
         )}
       </div>
 
+      <div className="card">
+        <h2><span>Today's food</span><button className="btn sm" onClick={() => open('food')}>+ Add</button></h2>
+        {(food.data ?? []).map((x) => (
+          <div key={x.id} className="list-item" onClick={() => open('food', { entry: x })} style={{ cursor: 'pointer' }}>
+            <div className="grow">
+              <div className="title">{x.name} {x.source === 'muse' && <span className="chip muse">muse</span>}</div>
+              <div className="meta" style={{ textTransform: 'capitalize' }}>{x.meal} · {Math.round(x.protein_g)}P {Math.round(x.carbs_g)}C {Math.round(x.fat_g)}F</div>
+            </div>
+            <span className="kcal">{x.calories}</span>
+          </div>
+        ))}
+        {food.data && !food.data.length && <div className="empty">Nothing logged yet</div>}
+      </div>
+
       {weight.data && (
         <div className="card row between" onClick={() => open('weight')} style={{ cursor: 'pointer' }}>
           <div><div className="small muted">Last weigh-in</div><div className="big">{weight.data.weight_lbs} <span className="small muted">lbs</span></div></div>
@@ -117,6 +135,8 @@ export default function Today({ profile, open }) {
           )}
         </div>
       )}
+      </div>
+      </div>
     </>
   )
 }
