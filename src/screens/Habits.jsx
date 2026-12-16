@@ -50,6 +50,7 @@ const HABITS = {
 const cellColor = (color, lvl) =>
   lvl ? `color-mix(in srgb, ${color} ${MIX[lvl]}%, var(--card2))` : 'var(--card2)'
 
+// Year grid section, shown on the Progress tab.
 export default function Habits({ profile }) {
   const thisYear = parse(today()).getFullYear()
   const [year, setYear] = useState(thisYear)
@@ -102,8 +103,8 @@ export default function Habits({ profile }) {
 
   return (
     <>
-      <div className="topbar">
-        <h1>Habits</h1>
+      <div className="section-head">
+        <h2>Habit tracker</h2>
         <div className="row" style={{ gap: 6 }}>
           <button className="iconbtn" onClick={() => setYear(year - 1)} aria-label="Previous year"><ChevronLeft size={20} /></button>
           <span className="btn sm" style={{ background: 'var(--card)', minWidth: 72 }}>{year}</span>

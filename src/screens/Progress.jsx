@@ -5,6 +5,7 @@ import { today, addDays, parse, short, DAYS } from '../lib/date'
 import { LineChart, Bars } from '../components/ui'
 import { Flame } from 'lucide-react'
 import { computeStreak } from './Today'
+import Habits from './Habits'
 
 const RANGES = { '30d': 30, '90d': 90, '1y': 365 }
 
@@ -88,7 +89,9 @@ export default function Progress({ profile, open }) {
 
       </div>
 
-      <div className="card">
+      <Habits profile={profile} />
+
+      <div className="card" style={{ marginTop: 16 }}>
         <h2>Weigh-ins</h2>
         {[...(metrics.data ?? [])].reverse().slice(0, 30).map((m) => (
           <div key={m.id} className="list-item" onClick={() => open('weight', { entry: m })} style={{ cursor: 'pointer' }}>

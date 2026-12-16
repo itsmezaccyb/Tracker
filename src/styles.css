@@ -189,3 +189,5 @@ label { display: block; font-size: 13px; color: var(--muted); margin: 0 0 6px 2p
 .check { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; flex: none; color: #111; }
 .check.on { background: var(--accent); border-color: var(--accent); }
 .setrow input { background: var(--card2); }
+.section-head { display: flex; align-items: center; justify-content: space-between; margin: 28px 2px 12px; }
+.section-head h2 { margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }

@@ -9,13 +9,11 @@ import Today from './screens/Today'
 import Food from './screens/Food'
 import Train from './screens/Train'
 import Progress from './screens/Progress'
-import Habits from './screens/Habits'
 
 const TABS = [
   ['today', 'Today', Icons.today],
   ['food', 'Food', Icons.food],
   ['train', 'Train', Icons.train],
-  ['habits', 'Habits', Icons.habits],
   ['progress', 'Progress', Icons.progress],
 ]
 
@@ -42,7 +40,10 @@ export default function App() {
 }
 
 function Main({ session }) {
-  const [tab, setTab] = useState(() => localStorage.getItem('tracker:tab') ?? 'today')
+  const [tab, setTab] = useState(() => {
+    const t = localStorage.getItem('tracker:tab') ?? 'today'
+    return t === 'habits' ? 'progress' : t // Habits now lives inside Progress
+  })
   const [sheet, setSheet] = useState(null) // { kind, props }
   useLiveSync(true)
   useEffect(() => localStorage.setItem('tracker:tab', tab), [tab])
@@ -63,7 +64,6 @@ function Main({ session }) {
       {tab === 'today' && <Today {...p} />}
       {tab === 'food' && <Food {...p} />}
       {tab === 'train' && <Train {...p} />}
-      {tab === 'habits' && <Habits {...p} />}
       {tab === 'progress' && <Progress {...p} />}
 
       <nav className="tabs">
