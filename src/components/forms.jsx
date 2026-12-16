@@ -294,10 +294,35 @@ export function SettingsSheet({ onClose, profile, session }) {
             <button className="btn sm" onClick={() => navigator.clipboard?.writeText(session.user.id)}>Copy</button>
           </div>
         </div>
+        <PasswordCard email={session.user.email} />
         <div className="small muted" style={{ textAlign: 'center' }}>Signed in as {session.user.email}</div>
         <button className="btn danger block" onClick={() => supabase.auth.signOut()}>Sign out</button>
       </div>
     </Sheet>
+  )
+}
+
+function PasswordCard({ email }) {
+  const [pw, setPw] = useState('')
+  const [msg, setMsg] = useState('')
+  const submit = async (e) => {
+    e.preventDefault()
+    if (pw.length < 8) return setMsg('Use at least 8 characters.')
+    const { error } = await supabase.auth.updateUser({ password: pw })
+    setMsg(error ? error.message : 'Password saved. Sign in anywhere with your email + this password.')
+    if (!error) setPw('')
+  }
+  return (
+    <form className="card" style={{ background: 'var(--card2)' }} onSubmit={submit}>
+      <h2>Password</h2>
+      <div className="small muted" style={{ marginBottom: 8 }}>Set one so you can sign in without waiting for an email code.</div>
+      <input type="email" autoComplete="username" value={email} readOnly hidden />
+      <div className="row">
+        <input type="password" autoComplete="new-password" placeholder="New password" value={pw} onChange={(e) => setPw(e.target.value)} style={{ background: 'var(--card)' }} />
+        <button className="btn primary sm">Save</button>
+      </div>
+      {msg && <div className="small" style={{ marginTop: 8 }}>{msg}</div>}
+    </form>
   )
 }
 
