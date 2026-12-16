@@ -32,7 +32,7 @@ You should get back a JSON description of every table.
 In Muse, add a custom connector / API integration:
 - **Base URL:** `https://ktlmyeokxaapalumtnww.supabase.co/functions/v1/muse`
 - **Auth:** Bearer token = your `MUSE_TOKEN`
-- **Spec:** upload `muse/openapi.yaml` after replacing `YOUR-PROJECT-REF` in it
+- **Spec:** upload `muse/openapi.yaml` (already points at your project)
 
 Then paste the **instructions block** below into Muse's custom instructions / memory.
 
