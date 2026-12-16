@@ -25,7 +25,7 @@ export default function Auth() {
       setErr(/rate limit/i.test(m)
         ? 'Too many emails sent this hour. Use your password instead, or try again in about an hour.'
         : /invalid login/i.test(m)
-          ? 'Wrong email or password. No password yet? Sign in with an email code once, then set one in ⚙︎ Settings.'
+          ? 'Wrong email or password. No password yet? Sign in with an email code once, then set one in Settings.'
           : m)
       return false
     }
@@ -53,7 +53,7 @@ export default function Auth() {
           <input type="email" autoComplete="username" placeholder="you@email.com" value={email} onChange={(e) => setEmail(e.target.value)} />
           <input type="password" autoComplete="current-password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} />
           <button className="btn primary block" disabled={!email || !password || busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
-          <p className="small muted">First time on a device with no password yet? Use <b>Email code</b> once, then set a password in ⚙︎ Settings.</p>
+          <p className="small muted">First time on a device with no password yet? Use <b>Email code</b> once, then set a password in Settings.</p>
         </form>
       ) : !sent ? (
         <div className="stack">

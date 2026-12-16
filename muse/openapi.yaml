@@ -40,10 +40,10 @@ paths:
               properties:
                 action:
                   type: string
-                  enum: [today, summary, select, insert, update, delete]
+                  enum: [today, summary, log_exercise, select, insert, update, delete]
                 table:
                   type: string
-                  enum: [profiles, food_logs, foods, workout_plans, plan_days, workouts, workout_sets, cardio, body_metrics]
+                  enum: [profiles, food_logs, foods, exercises, workout_plans, plan_days, workouts, workout_sets, cardio, body_metrics]
                 rows:
                   description: For insert. One object or an array of objects.
                   oneOf: [{ type: object }, { type: array, items: { type: object } }]
@@ -54,6 +54,9 @@ paths:
                   description: 'For select. {"logged_on":"2026-12-09"} or {"performed_on":{"gte":"2026-12-01"}}'
                 order: { type: string, description: 'For select. Column name, prefix with - for descending.' }
                 limit: { type: integer }
+                exercise: { type: string, description: For log_exercise. Exercise name. }
+                sets: { type: array, items: { type: object }, description: 'For log_exercise. [{"reps":8,"weight_lbs":185}]' }
+                date: { type: string, description: For log_exercise. Defaults to today. }
                 from: { type: string, description: For summary. Start date. }
                 to: { type: string, description: For summary. End date. }
             examples:
@@ -61,6 +64,8 @@ paths:
                 value: { action: insert, table: food_logs, rows: { meal: lunch, name: Chipotle chicken bowl, calories: 780, protein_g: 55, carbs_g: 82, fat_g: 24 } }
               today:
                 value: { action: today }
+              logLift:
+                value: { action: log_exercise, exercise: Bench Press, sets: [{ reps: 8, weight_lbs: 185 }, { reps: 8, weight_lbs: 185 }] }
               weighIn:
                 value: { action: insert, table: body_metrics, rows: { weight_lbs: 189.4 } }
               setTargets:

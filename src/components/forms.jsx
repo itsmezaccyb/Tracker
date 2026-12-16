@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { save, useQuery, parseExercise, formatExercise } from '../lib/data'
 import { today } from '../lib/date'
+import { X } from 'lucide-react'
 import { Sheet, Field, Num } from './ui'
 
 const n = (v) => (v === '' || v == null ? null : Number(v))
@@ -166,7 +167,7 @@ export function WorkoutSheet({ onClose, planDay, workout }) {
           <div key={i} className="card" style={{ background: 'var(--card2)', marginBottom: 0 }}>
             <div className="row">
               <input value={e.name} placeholder="Exercise" onChange={(v) => upd(i, (x) => ((x.name = v.target.value), x))} style={{ fontWeight: 700, background: 'var(--card)' }} />
-              <button className="iconbtn" onClick={() => setEx((xs) => xs.filter((_, j) => j !== i))}>✕</button>
+              <button className="iconbtn" onClick={() => setEx((xs) => xs.filter((_, j) => j !== i))} aria-label="Remove exercise"><X size={18} /></button>
             </div>
             <div className="setrow small muted" style={{ marginTop: 10 }}><span className="n">Set</span><span>Lbs</span><span>Reps</span><span /></div>
             {e.sets.map((s, k) => (
@@ -361,7 +362,7 @@ export function PlanSheet({ onClose, plan, days }) {
     <Sheet title={plan ? 'Edit plan' : 'New plan'} onClose={onClose}>
       <div className="stack">
         <Field label="Plan name"><input value={name} onChange={(e) => setName(e.target.value)} /></Field>
-        <div className="small muted">One exercise per line, like <b>Bench Press 4x6-8 @185</b></div>
+        <div className="small muted">One exercise per line, like <b>Bench Press 4x6-8 @185</b>. Add swaps with <b>| alt: Dumbbell Bench Press, Machine Chest Press</b> (optional; similar exercises are suggested automatically)</div>
         {rows.map((r, i) => (
           <div key={r.id ?? i} className="card" style={{ background: 'var(--card2)', marginBottom: 0 }}>
             <div className="row">
@@ -370,7 +371,7 @@ export function PlanSheet({ onClose, plan, days }) {
                 <option value="">Any day</option>
                 {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d, k) => <option key={d} value={k}>{d}</option>)}
               </select>
-              <button className="iconbtn" onClick={() => setRows((x) => x.filter((_, j) => j !== i))}>✕</button>
+              <button className="iconbtn" onClick={() => setRows((x) => x.filter((_, j) => j !== i))} aria-label="Remove day"><X size={18} /></button>
             </div>
             <textarea rows={5} value={r.text} onChange={(e) => upd(i, 'text', e.target.value)} placeholder={'Bench Press 4x6-8 @185\nIncline DB Press 3x10 @60'} style={{ marginTop: 8, background: 'var(--card)' }} />
           </div>

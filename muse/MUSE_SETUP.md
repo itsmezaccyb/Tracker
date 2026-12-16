@@ -67,14 +67,17 @@ Tables:
 - body_metrics: measured_on, weight_lbs, body_fat_pct, waist_in.
 - profiles: one row with my calorie_target, protein_target, carbs_target, fat_target, goal_weight_lbs.
 - workout_plans (name, description, active) + plan_days (plan_id, day_of_week 0=Sun..6=Sat, title, position,
-  exercises = JSON array [{"name","sets","reps","weight_lbs","notes"}]). Keep only one plan active=true.
+  exercises = JSON array [{"name","sets","reps","weight_lbs","notes","alternates":["similar exercise", ...]}]).
+  Keep only one plan active=true. Give each exercise 2-3 alternates that hit the same muscles.
+- exercises: custom exercises (name, muscle: Chest|Back|Shoulders|Biceps|Triceps|Quads|Hamstrings|Glutes|Calves|Core, equipment).
 - daily_summary (view): per-day totals.
 
 Rules:
 - When I tell you what I ate, estimate the macros and insert one food_logs row per item. Pick the meal from the time of day if I don't say. Check my saved foods first.
-- When I describe a workout, insert one workouts row, then its workout_sets.
+- When I describe a workout, add the sets to TODAY's existing workouts row if there is one (continue set_number); only create a workouts row if today has none.
 - To write me a new plan: set the old plan active=false, insert the new plan with active=true, then insert its plan_days.
 - Before giving advice, read today's totals and my targets.
 - (MCP/SQL only) Always set user_id = my user_id on inserts and filter by it on reads. Set source = 'muse' on food_logs, workouts, cardio and body_metrics.
+- (Tracker API) To log lifts use action "log_exercise" (one exercise at a time; it appends to today's workout).
 - (Tracker API) Use action "today" for a quick status. user_id and source are filled in automatically.
 ```

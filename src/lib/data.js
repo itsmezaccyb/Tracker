@@ -49,11 +49,16 @@ export async function save(promise) {
 
 export const sum = (rows, k) => (rows ?? []).reduce((a, r) => a + Number(r[k] || 0), 0)
 
-// "Bench Press 4x6-8 @185" → { name, sets, reps, weight_lbs }
+// "Bench Press 4x6-8 @185 | alt: Dumbbell Bench Press, Machine Chest Press"
+//   → { name, sets, reps, weight_lbs, alternates }
 export function parseExercise(line) {
-  const m = line.trim().match(/^(.*?)\s+(\d+)\s*[x×]\s*([\d\-–]+)(?:\s*@\s*([\d.]+))?\s*$/i)
-  if (!m) return { name: line.trim(), sets: 3, reps: '10', weight_lbs: null }
-  return { name: m[1].trim(), sets: Number(m[2]), reps: m[3], weight_lbs: m[4] ? Number(m[4]) : null }
+  const [main, altPart] = line.split(/\s*\|\s*(?:alt(?:ernates?)?\s*:)?\s*/i)
+  const alternates = altPart ? altPart.split(',').map((a) => a.trim()).filter(Boolean) : []
+  const m = main.trim().match(/^(.*?)\s+(\d+)\s*[x×]\s*([\d\-–]+)(?:\s*@\s*([\d.]+))?\s*$/i)
+  const base = m
+    ? { name: m[1].trim(), sets: Number(m[2]), reps: m[3], weight_lbs: m[4] ? Number(m[4]) : null }
+    : { name: main.trim(), sets: 3, reps: '10', weight_lbs: null }
+  return alternates.length ? { ...base, alternates } : base
 }
 export const formatExercise = (e) =>
-  `${e.name} ${e.sets ?? 3}x${e.reps ?? 10}${e.weight_lbs ? ` @${e.weight_lbs}` : ''}`
+  `${e.name} ${e.sets ?? 3}x${e.reps ?? 10}${e.weight_lbs ? ` @${e.weight_lbs}` : ''}${e.alternates?.length ? ` | alt: ${e.alternates.join(', ')}` : ''}`

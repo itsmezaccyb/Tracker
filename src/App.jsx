@@ -3,17 +3,20 @@ import { supabase, configured } from './lib/supabase'
 import { useQuery, useLiveSync, bump } from './lib/data'
 import { Icons } from './components/ui'
 import { FoodSheet, WorkoutSheet, CardioSheet, WeightSheet, SettingsSheet, PlanSheet } from './components/forms'
+import { ExerciseSheet } from './components/ExerciseSheet'
 import Auth from './screens/Auth'
 import Today from './screens/Today'
 import Food from './screens/Food'
 import Train from './screens/Train'
 import Progress from './screens/Progress'
+import Habits from './screens/Habits'
 
 const TABS = [
   ['today', 'Today', Icons.today],
   ['food', 'Food', Icons.food],
   ['train', 'Train', Icons.train],
-  ['progress', 'Progress', Icons.body],
+  ['habits', 'Habits', Icons.habits],
+  ['progress', 'Progress', Icons.progress],
 ]
 
 export default function App() {
@@ -60,6 +63,7 @@ function Main({ session }) {
       {tab === 'today' && <Today {...p} />}
       {tab === 'food' && <Food {...p} />}
       {tab === 'train' && <Train {...p} />}
+      {tab === 'habits' && <Habits {...p} />}
       {tab === 'progress' && <Progress {...p} />}
 
       <nav className="tabs">
@@ -79,6 +83,7 @@ function Main({ session }) {
       </nav>
 
       {sheet?.kind === 'food' && <FoodSheet onClose={close} {...sheet.props} />}
+      {sheet?.kind === 'exercise' && <ExerciseSheet onClose={close} {...sheet.props} />}
       {sheet?.kind === 'workout' && <WorkoutSheet onClose={close} {...sheet.props} />}
       {sheet?.kind === 'cardio' && <CardioSheet onClose={close} {...sheet.props} />}
       {sheet?.kind === 'weight' && <WeightSheet onClose={close} {...sheet.props} />}

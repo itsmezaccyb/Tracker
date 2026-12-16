@@ -3,9 +3,10 @@
 A home-screen web app (PWA) for workouts, cardio, calories/macros and body weight, backed by Supabase. Muse can read and write the same data.
 
 **Screens**
-- **Today:** calorie ring (target + burned − eaten), macro bars, today's planned workout, quick-log buttons, streak
+- **Today:** calorie ring (target + burned − eaten), macro bars, today's plan as a checklist (tap an exercise to log it), quick-log buttons, streak
 - **Food:** day-by-day log grouped by meal, quick add, saved foods
-- **Train:** active plan (by weekday), workout logger (prefilled from the plan), cardio, history, best lifts / estimated 1RM
+- **Train:** active plan (by weekday). Log **one exercise at a time**: it's added to that day's workout automatically. Each exercise suggests **similar swaps** (same muscle group, ~110-exercise built-in library + your custom ones). History, best lifts / estimated 1RM
+- **Habits:** year-at-a-glance grid (days × months) for training minutes, miles, calories on target, protein, with streaks
 - **Progress:** weight chart with 7-day trend and goal line, this week compared with last week, weigh-in history
 
 Entries Muse adds get a purple **muse** tag. The app updates live when Muse writes.

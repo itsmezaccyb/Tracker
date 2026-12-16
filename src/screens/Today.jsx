@@ -1,6 +1,9 @@
 import { supabase } from '../lib/supabase'
 import { useQuery, sum } from '../lib/data'
 import { today, addDays, parse, DAYS } from '../lib/date'
+import { Flame, Settings, Utensils, Dumbbell, Footprints, Scale, Check, Plus } from 'lucide-react'
+
+const norm = (s) => (s ?? '').toLowerCase().trim()
 import { Ring, MacroBar } from '../components/ui'
 
 export function computeStreak(days) {
@@ -26,7 +29,18 @@ export default function Today({ profile, open }) {
   const target = profile?.calorie_target ?? 2200
   const left = target + burned - eaten
   const planned = (plan.data?.plan_days ?? []).filter((d) => d.day_of_week === dow).sort((a, b) => a.position - b.position)
-  const doneIds = new Set((workouts.data ?? []).map((w) => w.plan_day_id))
+  // exercise name → "185×8, 185×8" for everything logged today
+  const doneEx = new Map()
+  const exWorkout = new Map()
+  for (const w of workouts.data ?? []) {
+    for (const st of [...(w.workout_sets ?? [])].sort((a, b) => a.set_number - b.set_number)) {
+      const k = norm(st.exercise)
+      doneEx.set(k, (doneEx.has(k) ? doneEx.get(k) + ', ' : '') + `${st.weight_lbs ?? 'BW'}×${st.reps ?? '–'}`)
+      if (!exWorkout.has(k)) exWorkout.set(k, [st.exercise, w])
+    }
+  }
+  const plannedNames = new Set(planned.flatMap((d) => (d.exercises ?? []).map((e) => norm(e.name))))
+  const extra = [...exWorkout.entries()].filter(([k]) => !plannedNames.has(k)).map(([k, [ex, w]]) => [ex, doneEx.get(k), w])
   const streak = computeStreak(days.data)
   const hello = profile?.display_name ? `Hey ${profile.display_name}` : DAYS[dow]
 
@@ -38,8 +52,8 @@ export default function Today({ profile, open }) {
           <h1>{hello}</h1>
         </div>
         <div className="row" style={{ gap: 8 }}>
-          {streak > 0 && <span className="chip on">🔥 {streak}</span>}
-          <button className="iconbtn" onClick={() => open('settings')} aria-label="Settings">⚙︎</button>
+          {streak > 0 && <span className="chip on icon-chip"><Flame size={13} /> {streak}</span>}
+          <button className="iconbtn" onClick={() => open('settings')} aria-label="Settings"><Settings size={20} /></button>
         </div>
       </div>
 
@@ -65,9 +79,9 @@ export default function Today({ profile, open }) {
       </div>
 
       <div className="grid4" style={{ marginBottom: 12 }}>
-        {[['food', '🍽', 'Food'], ['workout', '🏋️', 'Lift'], ['cardio', '🏃', 'Cardio'], ['weight', '⚖️', 'Weigh']].map(([k, e, l]) => (
+        {[['food', Utensils, 'Food'], ['exercise', Dumbbell, 'Lift'], ['cardio', Footprints, 'Cardio'], ['weight', Scale, 'Weigh']].map(([k, Ico, l]) => (
           <button key={k} className="btn" style={{ flexDirection: 'column', padding: '12px 4px', background: 'var(--card)' }} onClick={() => open(k)}>
-            <span style={{ fontSize: 22 }}>{e}</span><span className="small">{l}</span>
+            <Ico size={22} strokeWidth={2.2} color="var(--accent)" /><span className="small">{l}</span>
           </button>
         ))}
       </div>
@@ -77,25 +91,42 @@ export default function Today({ profile, open }) {
       <div className="card">
         <h2>Today's training {plan.data && <span className="chip">{plan.data.name}</span>}</h2>
         {planned.map((d) => (
-          <div key={d.id} className="list-item">
-            <div className="grow">
-              <div className="title">{d.title}</div>
-              <div className="meta">{(d.exercises ?? []).map((e) => e.name).join(' · ') || 'No exercises'}</div>
+          <div key={d.id} style={{ marginBottom: 6 }}>
+            <div className="row between" style={{ marginBottom: 2 }}>
+              <div className="title" style={{ fontSize: 18, fontWeight: 800 }}>{d.title}</div>
+              <span className="small muted">{(d.exercises ?? []).filter((e) => doneEx.has(norm(e.name))).length}/{(d.exercises ?? []).length} done</span>
             </div>
-            {doneIds.has(d.id)
-              ? <span className="chip on">Done ✓</span>
-              : <button className="btn sm primary" onClick={() => open('workout', { planDay: d })}>Start</button>}
+            {(d.exercises ?? []).map((e, i) => {
+              const done = doneEx.get(norm(e.name))
+              return (
+                <div key={i} className="list-item" style={{ cursor: 'pointer' }} onClick={() => open('exercise', { name: e.name, planDay: d })}>
+                  <span className={`check ${done ? 'on' : ''}`}>{done && <Check size={14} strokeWidth={3} />}</span>
+                  <div className="grow">
+                    <div className="title">{e.name}</div>
+                    <div className="meta">{done ? done : `${e.sets ?? 3}×${e.reps ?? 10}${e.weight_lbs ? ` @ ${e.weight_lbs}` : ''}`}</div>
+                  </div>
+                  {done ? null : <Plus size={18} color="var(--accent)" />}
+                </div>
+              )
+            })}
           </div>
         ))}
-        {(workouts.data ?? []).filter((w) => !planned.some((d) => d.id === w.plan_day_id)).map((w) => (
-          <div key={w.id} className="list-item" onClick={() => open('workout', { workout: w })} style={{ cursor: 'pointer' }}>
+        {extra.length > 0 && (
+          <div className="label-sm" style={{ marginTop: 8 }}>{planned.length ? 'Also logged' : 'Logged today'}</div>
+        )}
+        {extra.map(([ex, summary, w]) => (
+          <div key={ex} className="list-item" onClick={() => open('exercise', { name: ex })} style={{ cursor: 'pointer' }}>
+            <span className="check on"><Check size={14} strokeWidth={3} /></span>
             <div className="grow">
-              <div className="title">{w.title} {w.source === 'muse' && <span className="chip muse">muse</span>}</div>
-              <div className="meta">{w.workout_sets?.length ?? 0} sets</div>
+              <div className="title">{ex} {w.source === 'muse' && <span className="chip muse">muse</span>}</div>
+              <div className="meta">{summary}</div>
             </div>
-            <span className="chip on">Done ✓</span>
+            <Plus size={18} color="var(--accent)" />
           </div>
         ))}
+        <button className="btn block icon-title" style={{ marginTop: 10, justifyContent: 'center' }} onClick={() => open('exercise', { planDay: planned[0] })}>
+          <Plus size={18} /> Add exercise
+        </button>
         {(cardio.data ?? []).map((c) => (
           <div key={c.id} className="list-item" onClick={() => open('cardio', { entry: c })} style={{ cursor: 'pointer' }}>
             <div className="grow">
@@ -105,8 +136,8 @@ export default function Today({ profile, open }) {
             {c.calories_burned ? <span className="kcal" style={{ color: 'var(--cardio)' }}>-{c.calories_burned}</span> : null}
           </div>
         ))}
-        {!planned.length && !workouts.data?.length && !cardio.data?.length && (
-          <div className="empty">{plan.data ? 'Rest day 😌' : 'No plan yet. Set one up in Train.'}</div>
+        {!planned.length && !extra.length && !cardio.data?.length && (
+          <div className="empty">{plan.data ? 'Rest day. Add an exercise anyway if you train.' : 'No plan yet. Add exercises as you go, or set up a plan in Train.'}</div>
         )}
       </div>
 

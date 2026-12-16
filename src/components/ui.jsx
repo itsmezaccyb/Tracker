@@ -1,3 +1,4 @@
+import { House, Utensils, Dumbbell, TrendingUp, Grid3x3 } from 'lucide-react'
 import { useEffect } from 'react'
 
 export function Sheet({ title, onClose, children, right }) {
@@ -121,12 +122,4 @@ export function Bars({ data, target, height = 120 }) {
   )
 }
 
-const I = (d) => (p) => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...p}>{d}</svg>
-)
-export const Icons = {
-  today: I(<><circle cx="12" cy="12" r="8" /><path d="M12 8v4l3 2" /></>),
-  food: I(<><path d="M7 3v8a2 2 0 0 0 2 2v8M11 3v8M7 7h4M17 3c-1.5 1-2 3-2 6s1 4 2 4v8" /></>),
-  train: I(<><path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12" /></>),
-  body: I(<><path d="M4 18 9 12l4 3 7-8" /><path d="M15 7h5v5" /></>),
-}
+export const Icons = { today: House, food: Utensils, train: Dumbbell, progress: TrendingUp, habits: Grid3x3 }

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
-import { useQuery, formatExercise } from '../lib/data'
+import { useQuery } from '../lib/data'
+import { ClipboardList, Dumbbell, Footprints, Plus, ArrowLeftRight } from 'lucide-react'
 import { today, addDays, parse, pretty, DAYS } from '../lib/date'
 
 export default function Train({ open }) {
@@ -11,7 +12,7 @@ export default function Train({ open }) {
         <h1>Train</h1>
         <div className="row" style={{ gap: 6 }}>
           <button className="btn sm" style={{ background: 'var(--card)' }} onClick={() => open('cardio')}>+ Cardio</button>
-          <button className="btn sm primary" onClick={() => open('workout')}>+ Workout</button>
+          <button className="btn sm primary" onClick={() => open('exercise')}>+ Exercise</button>
         </div>
       </div>
       <div className="seg">
@@ -33,7 +34,7 @@ function Plan({ open }) {
   if (!plan.data)
     return (
       <div className="card" style={{ textAlign: 'center', padding: 28 }}>
-        <div style={{ fontSize: 40 }}>📋</div>
+        <ClipboardList size={40} color="var(--accent)" />
         <p className="muted">No active plan. Build one here, or ask Muse to write one into <code>workout_plans</code> / <code>plan_days</code>.</p>
         <button className="btn primary" onClick={() => open('plan', {})}>Create plan</button>
       </div>
@@ -53,10 +54,20 @@ function Plan({ open }) {
         <div key={d.id} className="card" style={d.day_of_week === dow ? { outline: '2px solid var(--accent)' } : null}>
           <h2>
             <span>{d.day_of_week == null ? 'Any day' : DAYS[d.day_of_week]} · <span style={{ color: 'var(--text)' }}>{d.title}</span></span>
-            <button className="btn sm primary" onClick={() => open('workout', { planDay: d })}>Start</button>
+            <button className="btn sm" onClick={() => open('workout', { planDay: d })} title="Log the whole day at once">Log all</button>
           </h2>
           {(d.exercises ?? []).map((e, i) => (
-            <div key={i} className="small" style={{ padding: '4px 0' }}>{formatExercise(e)}{e.notes ? <span className="muted"> · {e.notes}</span> : null}</div>
+            <div key={i} className="list-item" style={{ cursor: 'pointer', padding: '9px 0' }} onClick={() => open('exercise', { name: e.name, planDay: d })}>
+              <div className="grow">
+                <div className="title" style={{ fontSize: 15 }}>{e.name}</div>
+                <div className="meta">
+                  {e.sets ?? 3}×{e.reps ?? 10}{e.weight_lbs ? ` @ ${e.weight_lbs}` : ''}
+                  {e.alternates?.length ? <> · <span className="icon-title" style={{ display: 'inline-flex', gap: 3 }}><ArrowLeftRight size={11} /> {e.alternates.join(', ')}</span></> : null}
+                  {e.notes ? ` · ${e.notes}` : ''}
+                </div>
+              </div>
+              <Plus size={18} color="var(--accent)" />
+            </div>
           ))}
         </div>
       ))}
@@ -84,7 +95,7 @@ function History({ open }) {
         it.kind === 'w' ? (
           <div key={it.w.id} className="list-item" onClick={() => open('workout', { workout: it.w })} style={{ cursor: 'pointer' }}>
             <div className="grow">
-              <div className="title">🏋️ {it.w.title} {it.w.source === 'muse' && <span className="chip muse">muse</span>}</div>
+              <div className="title icon-title"><Dumbbell size={16} color="var(--accent)" /> {it.w.title} {it.w.source === 'muse' && <span className="chip muse">muse</span>}</div>
               <div className="meta">{summarize(it.w.workout_sets)}</div>
             </div>
             <span className="small muted">{it.w.duration_min ? `${it.w.duration_min}m` : ''}</span>
@@ -92,7 +103,7 @@ function History({ open }) {
         ) : (
           <div key={it.c.id} className="list-item" onClick={() => open('cardio', { entry: it.c })} style={{ cursor: 'pointer' }}>
             <div className="grow">
-              <div className="title" style={{ textTransform: 'capitalize' }}>🏃 {it.c.activity} {it.c.source === 'muse' && <span className="chip muse">muse</span>}</div>
+              <div className="title icon-title" style={{ textTransform: 'capitalize' }}><Footprints size={16} color="var(--cardio)" /> {it.c.activity} {it.c.source === 'muse' && <span className="chip muse">muse</span>}</div>
               <div className="meta">{[it.c.duration_min && `${it.c.duration_min} min`, it.c.distance_mi && `${it.c.distance_mi} mi`, it.c.steps && `${it.c.steps} steps`].filter(Boolean).join(' · ')}</div>
             </div>
             {it.c.calories_burned ? <span className="kcal" style={{ color: 'var(--cardio)' }}>-{it.c.calories_burned}</span> : null}

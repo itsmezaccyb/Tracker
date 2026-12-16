@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase'
 import { useQuery } from '../lib/data'
 import { today, addDays, parse, short, DAYS } from '../lib/date'
 import { LineChart, Bars } from '../components/ui'
+import { Flame } from 'lucide-react'
 import { computeStreak } from './Today'
 
 const RANGES = { '30d': 30, '90d': 90, '1y': 365 }
@@ -71,11 +72,11 @@ export default function Progress({ profile, open }) {
           <div><div className="small muted">To goal</div><div className="big" style={{ fontSize: 22 }}>{latest != null && goal ? (latest - goal).toFixed(1) : '–'}</div></div>
         </div>
         <LineChart points={points} goal={goal} trend={trend} />
-        {!goal && <div className="small muted" style={{ marginTop: 8 }}>Set a goal weight in ⚙︎ settings (Today tab).</div>}
+        {!goal && <div className="small muted" style={{ marginTop: 8 }}>Set a goal weight in Settings (gear icon on Today).</div>}
       </div>
 
       <div className="card">
-        <h2><span>This week</span>{streak > 0 && <span className="chip on">🔥 {streak} day streak</span>}</h2>
+        <h2><span>This week</span>{streak > 0 && <span className="chip on icon-chip"><Flame size={13} /> {streak} day streak</span>}</h2>
         <Bars data={bars} target={profile?.calorie_target} />
         <div className="grid2" style={{ marginTop: 16 }}>
           <Stat label="Avg calories" v={thisW.avgCal} prev={lastW.avgCal} />

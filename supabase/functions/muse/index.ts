@@ -13,6 +13,7 @@
 //   delete  { table, id }
 //   summary { from?, to? }                            daily totals + targets
 //   today   {}                                        everything for today in one call
+//   log_exercise { exercise, sets: [{reps, weight_lbs}], date? }   append to that day's workout (creates it if needed)
 //
 // user_id is always forced to OWNER_USER_ID, so Muse can only touch the owner's data.
 
@@ -43,11 +44,15 @@ const TABLES: Record<string, { description: string; columns: Record<string, stri
     columns: { name: "text (required)", description: "text", active: "boolean" },
   },
   plan_days: {
-    description: "Days of a plan. day_of_week 0=Sun..6=Sat. exercises = [{name, sets, reps, weight_lbs, notes}].",
+    description: "Days of a plan. day_of_week 0=Sun..6=Sat. exercises = [{name, sets, reps, weight_lbs, notes, alternates: [similar exercise names]}].",
     columns: { plan_id: "uuid (required)", day_of_week: "0-6 or null", title: "text (required)", exercises: "json array", position: "integer order" },
   },
+  exercises: {
+    description: "Custom exercises (the app has a built-in library of ~110 common ones). Add one here with its muscle so the app can suggest similar swaps.",
+    columns: { name: "text (required, unique)", muscle: "Chest|Back|Shoulders|Biceps|Triceps|Quads|Hamstrings|Glutes|Calves|Core", equipment: "barbell|dumbbell|machine|bodyweight|other", notes: "text" },
+  },
   workouts: {
-    description: "Completed strength sessions.",
+    description: "Completed strength sessions. One per day is typical: append new workout_sets to today's workout instead of creating another.",
     columns: { performed_on: "date", title: "text (required)", plan_day_id: "uuid optional", duration_min: "integer", notes: "text" },
   },
   workout_sets: {
@@ -99,6 +104,7 @@ Deno.serve(async (req) => {
       about: "Tracker API for Muse. Units: lbs, miles, inches, kcal. Dates YYYY-MM-DD. POST JSON with an action.",
       actions: {
         today: {}, summary: { from: "date?", to: "date?" },
+        log_exercise: { exercise: "name", sets: "[{reps, weight_lbs}]", date: "date? (default today)", note: "Preferred way to log lifts: adds to that day's workout." },
         select: { table: "name", filters: "{col: value | {op: value}} ops: eq,neq,gt,gte,lt,lte,like,ilike", order: "col or -col", limit: "number" },
         insert: { table: "name", rows: "object or array" },
         update: { table: "name", id: "uuid", values: "object" },
@@ -134,6 +140,29 @@ Deno.serve(async (req) => {
       date: today, targets: profile.data, days: days.data ?? [], latest_weight: weight.data,
       ...(action === "today" ? { food_logs: food?.data, workouts: workouts?.data, cardio: cardio?.data } : {}),
     });
+  }
+
+  if (action === "log_exercise") {
+    const date = body.date ?? today;
+    const sets = Array.isArray(body.sets) ? body.sets : [];
+    if (!body.exercise || !sets.length) return json({ error: "exercise and sets required" }, 400);
+    const { data: ws, error: e1 } = await db.from("workouts").select("id, workout_sets(exercise, set_number)")
+      .eq("user_id", OWNER).eq("performed_on", date).order("created_at");
+    if (e1) return json({ error: e1.message }, 400);
+    let w = ws?.at(-1);
+    if (!w) {
+      const { data, error } = await db.from("workouts").insert({ user_id: OWNER, performed_on: date, title: body.title ?? "Workout", source: "muse" })
+        .select("id, workout_sets(exercise, set_number)").single();
+      if (error) return json({ error: error.message }, 400);
+      w = data;
+    }
+    const start = Math.max(0, ...(w.workout_sets ?? []).filter((x: any) => x.exercise === body.exercise).map((x: any) => x.set_number));
+    const rows = sets.map((x: any, i: number) => ({
+      user_id: OWNER, workout_id: w.id, exercise: body.exercise, set_number: start + i + 1,
+      reps: x.reps ?? null, weight_lbs: x.weight_lbs ?? x.weight ?? null, rpe: x.rpe ?? null,
+    }));
+    const { data, error } = await db.from("workout_sets").insert(rows).select();
+    return error ? json({ error: error.message }, 400) : json({ workout_id: w.id, data });
   }
 
   if (!TABLES[table]) return json({ error: `unknown table '${table}'`, tables: Object.keys(TABLES) }, 400);

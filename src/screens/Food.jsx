@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useQuery, sum, save } from '../lib/data'
 import { today, addDays, pretty } from '../lib/date'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { MacroBar, Sheet, Field, Num } from '../components/ui'
 
 const MEALS = ['breakfast', 'lunch', 'dinner', 'snack']
@@ -17,9 +18,9 @@ export default function Food({ profile, open }) {
       <div className="topbar">
         <h1>Food</h1>
         <div className="row" style={{ gap: 6 }}>
-          <button className="iconbtn" onClick={() => setDate(addDays(date, -1))}>‹</button>
+          <button className="iconbtn" onClick={() => setDate(addDays(date, -1))} aria-label="Previous day"><ChevronLeft size={20} /></button>
           <button className="btn sm" style={{ minWidth: 96, background: 'var(--card)' }} onClick={() => setDate(today())}>{pretty(date)}</button>
-          <button className="iconbtn" onClick={() => setDate(addDays(date, 1))} disabled={date >= today()} style={{ opacity: date >= today() ? 0.3 : 1 }}>›</button>
+          <button className="iconbtn" onClick={() => setDate(addDays(date, 1))} disabled={date >= today()} style={{ opacity: date >= today() ? 0.3 : 1 }} aria-label="Next day"><ChevronRight size={20} /></button>
         </div>
       </div>
 
