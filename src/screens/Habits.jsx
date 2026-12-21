@@ -16,12 +16,19 @@ const HABITS = {
     value: (d) => d.trainMin,
     show: (v) => (v ? `${Math.round(v)} min trained` : 'Rest day'),
   },
-  miles: {
-    label: 'Miles', icon: Footprints, color: 'var(--cardio)', unit: 'mi',
-    legend: ['0', '<1 mi', '1–2', '2–3', '3–5', '5+ mi'],
-    level: (v) => (v <= 0 ? 0 : v < 1 ? 1 : v < 2 ? 2 : v < 3 ? 3 : v < 5 ? 4 : 5),
-    value: (d) => d.miles,
-    show: (v) => (v ? `${+v.toFixed(2)} mi` : 'No distance logged'),
+  steps: {
+    label: 'Steps', icon: Footprints, color: 'var(--cardio)', unit: 'steps',
+    legend: (p) => {
+      const g = p?.steps_target || 10000, k = (f) => `${Math.round((g * f) / 100) / 10}k`
+      return ['Not synced', `<${k(0.3)}`, `${k(0.3)}–${k(0.6)}`, `${k(0.6)}–${k(0.8)}`, `${k(0.8)}–${k(1)}`, `${k(1)}+ goal`]
+    },
+    level: (v, p) => {
+      if (!v) return 0
+      const pct = v / (p?.steps_target || 10000)
+      return pct < 0.3 ? 1 : pct < 0.6 ? 2 : pct < 0.8 ? 3 : pct < 1 ? 4 : 5
+    },
+    value: (d) => d.steps,
+    show: (v, p) => (v ? `${Math.round(v).toLocaleString()} / ${(p?.steps_target || 10000).toLocaleString()} steps` : 'No steps synced'),
   },
   calories: {
     label: 'Calories', icon: Flame, color: 'var(--fat)', unit: 'kcal',
@@ -54,26 +61,25 @@ const cellColor = (color, lvl) =>
 export default function Habits({ profile }) {
   const thisYear = parse(today()).getFullYear()
   const [year, setYear] = useState(thisYear)
-  const [habit, setHabit] = useState(() => localStorage.getItem('tracker:habit') ?? 'training')
+  const [habit, setHabit] = useState(() => { const h = localStorage.getItem('tracker:habit'); return HABITS[h] ? h : 'training' })
   const [picked, setPicked] = useState(null)
   const from = `${year}-01-01`, to = `${year}-12-31`
 
   const workouts = useQuery(() => supabase.from('workouts').select('performed_on, duration_min').gte('performed_on', from).lte('performed_on', to), [year])
-  const cardio = useQuery(() => supabase.from('cardio').select('performed_on, duration_min, distance_mi').gte('performed_on', from).lte('performed_on', to), [year])
+  const cardio = useQuery(() => supabase.from('cardio').select('performed_on, duration_min').gte('performed_on', from).lte('performed_on', to), [year])
+  const activity = useQuery(() => supabase.from('daily_activity').select('day, steps').gte('day', from).lte('day', to), [year])
   const food = useQuery(() => supabase.from('daily_summary').select('day, calories, protein_g').gte('day', from).lte('day', to), [year])
 
-  // date → { trainMin, miles, calories, protein }
+  // date → { trainMin, steps, calories, protein }
   const days = useMemo(() => {
     const m = {}
-    const get = (d) => (m[d] ??= { trainMin: 0, miles: 0, calories: 0, protein: 0 })
+    const get = (d) => (m[d] ??= { trainMin: 0, steps: 0, calories: 0, protein: 0 })
     for (const w of workouts.data ?? []) get(w.performed_on).trainMin += Number(w.duration_min) || 45 // untimed workout ≈ 45 min
-    for (const c of cardio.data ?? []) {
-      get(c.performed_on).trainMin += Number(c.duration_min) || 0
-      get(c.performed_on).miles += Number(c.distance_mi) || 0
-    }
+    for (const c of cardio.data ?? []) get(c.performed_on).trainMin += Number(c.duration_min) || 0
+    for (const a of activity.data ?? []) get(a.day).steps = Number(a.steps) || 0
     for (const f of food.data ?? []) { get(f.day).calories = Number(f.calories); get(f.day).protein = Number(f.protein_g) }
     return m
-  }, [workouts.data, cardio.data, food.data])
+  }, [workouts.data, cardio.data, activity.data, food.data])
 
   const H = HABITS[habit]
   const t = today()
@@ -81,7 +87,7 @@ export default function Habits({ profile }) {
 
   // Stats: days hit, current streak, best streak, per-month counts
   const stats = useMemo(() => {
-    const goodLevel = habit === 'calories' || habit === 'protein' ? 4 : 1
+    const goodLevel = habit === 'steps' ? 5 : habit === 'calories' || habit === 'protein' ? 4 : 1
     let hit = 0, best = 0, run = 0
     const perMonth = Array(12).fill(0)
     const d = new Date(year, 0, 1)
@@ -144,7 +150,7 @@ export default function Habits({ profile }) {
         <div>
           <div className="card">
             <h2>{H.label} key</h2>
-            {H.legend.map((l, i) => (
+            {(typeof H.legend === 'function' ? H.legend(profile) : H.legend).map((l, i) => (
               <div key={i} className="row" style={{ gap: 10, padding: '5px 0' }}>
                 <span className="hg-swatch" style={{ background: cellColor(H.color, i) }} />
                 <span className={i ? '' : 'muted'}>{l}</span>
@@ -152,7 +158,7 @@ export default function Habits({ profile }) {
             ))}
           </div>
           <div className="grid3">
-            <Stat icon={CalendarCheck} label={habit === 'calories' ? 'Days on target' : habit === 'protein' ? 'Days ≥85%' : 'Days done'} value={stats.hit} />
+            <Stat icon={CalendarCheck} label={habit === 'calories' ? 'Days on target' : habit === 'protein' ? 'Days ≥85%' : habit === 'steps' ? 'Days at goal' : 'Days done'} value={stats.hit} />
             <Stat icon={Flame} label="Current streak" value={stats.cur} />
             <Stat icon={Trophy} label="Best streak" value={stats.best} />
           </div>

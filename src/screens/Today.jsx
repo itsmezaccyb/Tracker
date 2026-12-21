@@ -27,6 +27,7 @@ export default function Today({ profile, open }) {
     .lt('performed_on', t).order('performed_on', { ascending: false }).order('created_at', { ascending: false }).limit(1).maybeSingle(), [t])
   const [pick, setPick] = useState(null)
   const days = useQuery(() => supabase.from('daily_summary').select('*').gte('day', addDays(t, -120)), [t])
+  const steps = useQuery(() => supabase.from('daily_activity').select('day, steps, updated_at').not('steps', 'is', null).order('day', { ascending: false }).limit(1).maybeSingle(), [])
   const weight = useQuery(() => supabase.from('body_metrics').select('weight_lbs, measured_on').not('weight_lbs', 'is', null).order('measured_on', { ascending: false }).limit(1).maybeSingle(), [])
 
   const eaten = sum(food.data, 'calories')
@@ -178,6 +179,8 @@ export default function Today({ profile, open }) {
         {food.data && !food.data.length && <div className="empty">Nothing logged yet</div>}
       </div>
 
+      {steps.data && <StepsCard row={steps.data} goal={profile?.steps_target || 10000} t={t} />}
+
       {weight.data && (
         <div className="card row between" onClick={() => open('weight')} style={{ cursor: 'pointer' }}>
           <div><div className="small muted">Last weigh-in</div><div className="big">{weight.data.weight_lbs} <span className="small muted">lbs</span></div></div>
@@ -192,5 +195,25 @@ export default function Today({ profile, open }) {
       </div>
       </div>
     </>
+  )
+}
+
+function StepsCard({ row, goal, t }) {
+  const when = row.day === t ? 'Today' : row.day === addDays(t, -1) ? 'Yesterday' : parse(row.day).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
+  const pct = Math.min(100, Math.round((row.steps / goal) * 100))
+  const synced = new Date(row.updated_at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
+  return (
+    <div className="card">
+      <div className="row between">
+        <div className="row" style={{ gap: 10 }}>
+          <Footprints size={20} color="var(--cardio)" />
+          <div><div className="small muted">Steps · {when}</div><div className="big">{row.steps.toLocaleString()} <span className="small muted">/ {goal.toLocaleString()}</span></div></div>
+        </div>
+        <div className="small muted" style={{ textAlign: 'right' }}>{pct}%<br />synced {synced}</div>
+      </div>
+      <div style={{ height: 8, borderRadius: 4, background: 'var(--card2)', marginTop: 10, overflow: 'hidden' }}>
+        <div style={{ width: `${pct}%`, height: '100%', background: 'var(--cardio)' }} />
+      </div>
+    </div>
   )
 }

@@ -268,7 +268,7 @@ export function SettingsSheet({ onClose, profile, session }) {
   const submit = async () => {
     const row = {
       user_id: session.user.id, display_name: f.display_name || null, calorie_target: n(f.calorie_target), protein_target: n(f.protein_target),
-      carbs_target: n(f.carbs_target), fat_target: n(f.fat_target), goal_weight_lbs: n(f.goal_weight_lbs), updated_at: new Date().toISOString(),
+      carbs_target: n(f.carbs_target), fat_target: n(f.fat_target), goal_weight_lbs: n(f.goal_weight_lbs), steps_target: n(f.steps_target), updated_at: new Date().toISOString(),
     }
     await save(supabase.from('profiles').upsert(row))
     onClose()
@@ -280,6 +280,7 @@ export function SettingsSheet({ onClose, profile, session }) {
         <div className="grid2">
           <Field label="Calories / day"><Num value={f.calorie_target} onChange={set('calorie_target')} /></Field>
           <Field label="Goal weight (lbs)"><Num value={f.goal_weight_lbs} onChange={set('goal_weight_lbs')} /></Field>
+          <Field label="Steps / day"><Num value={f.steps_target} onChange={set('steps_target')} /></Field>
         </div>
         <div className="grid3">
           <Field label="Protein g"><Num value={f.protein_target} onChange={set('protein_target')} /></Field>

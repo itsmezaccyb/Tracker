@@ -40,10 +40,10 @@ paths:
               properties:
                 action:
                   type: string
-                  enum: [today, summary, log_exercise, select, insert, update, delete]
+                  enum: [today, summary, log_exercise, health_sync, select, insert, update, delete]
                 table:
                   type: string
-                  enum: [profiles, food_logs, foods, exercises, workout_plans, plan_days, workouts, workout_sets, cardio, body_metrics]
+                  enum: [profiles, food_logs, foods, exercises, workout_plans, plan_days, workouts, workout_sets, cardio, daily_activity, body_metrics]
                 rows:
                   description: For insert. One object or an array of objects.
                   oneOf: [{ type: object }, { type: array, items: { type: object } }]
@@ -56,7 +56,8 @@ paths:
                 limit: { type: integer }
                 exercise: { type: string, description: For log_exercise. Exercise name. }
                 sets: { type: array, items: { type: object }, description: 'For log_exercise. [{"reps":8,"weight_lbs":185}]' }
-                date: { type: string, description: For log_exercise. Defaults to today. }
+                date: { type: string, description: For log_exercise / health_sync. Defaults to today. }
+                steps: { type: number, description: For health_sync. Daily step total. }
                 from: { type: string, description: For summary. Start date. }
                 to: { type: string, description: For summary. End date. }
             examples:

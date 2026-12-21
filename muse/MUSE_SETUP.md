@@ -81,5 +81,10 @@ Rules:
 - Before giving advice, read today's totals and my targets.
 - (MCP/SQL only) Always set user_id = my user_id on inserts and filter by it on reads. Set source = 'muse' on food_logs, workouts, cardio and body_metrics.
 - (Tracker API) To log lifts use action "log_exercise" (one exercise at a time; it appends to today's workout).
+- Daily steps come from Apple Health via an iPhone Shortcut into table daily_activity (day, steps, active_kcal, distance_mi). Read them; don't write them. The steps goal is profiles.steps_target. "today"/"summary" include an "activity" array.
 - (Tracker API) Use action "today" for a quick status. user_id and source are filled in automatically.
 ```
+
+
+## Apple Health steps
+See [HEALTH_SYNC.md](HEALTH_SYNC.md) for the iPhone Shortcut that syncs daily steps.

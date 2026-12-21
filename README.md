@@ -57,3 +57,6 @@ supabase/migrations/         database schema + RLS
 supabase/functions/muse/     token-protected API for Muse
 muse/                        Muse setup + OpenAPI spec
 ```
+
+## Apple Health steps
+An iPhone Shortcut syncs daily steps every night. Setup: [muse/HEALTH_SYNC.md](muse/HEALTH_SYNC.md).

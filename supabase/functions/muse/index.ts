@@ -14,6 +14,9 @@
 //   summary { from?, to? }                            daily totals + targets
 //   today   {}                                        everything for today in one call
 //   log_exercise { exercise, sets: [{reps, weight_lbs}], date? }   append to that day's workout (creates it if needed)
+//   health_sync  { date?, steps?, active_kcal?, distance_mi? }       Apple Health daily totals (overwrites that day)
+//                { date, metric: "steps"|"active_kcal"|"distance_mi", value }   one metric at a time (iOS Shortcut)
+//                past days keep the larger of old/new value unless replace: true
 //
 // user_id is always forced to OWNER_USER_ID, so Muse can only touch the owner's data.
 
@@ -24,7 +27,7 @@ const TABLES: Record<string, { description: string; columns: Record<string, stri
     description: "Daily targets and goal weight. Exactly one row. Use update with id = owner user id, or action=insert is ignored.",
     columns: {
       calorie_target: "integer kcal/day", protein_target: "integer g/day", carbs_target: "integer g/day",
-      fat_target: "integer g/day", goal_weight_lbs: "number", display_name: "text",
+      fat_target: "integer g/day", goal_weight_lbs: "number", steps_target: "integer steps/day (default 10000)", display_name: "text",
     },
   },
   food_logs: {
@@ -66,6 +69,10 @@ const TABLES: Record<string, { description: string; columns: Record<string, stri
       distance_mi: "number", calories_burned: "integer", avg_hr: "integer", steps: "integer", notes: "text",
     },
   },
+  daily_activity: {
+    description: "Per-day totals synced from Apple Health (read-only for Muse; written by the phone's Shortcut). Primary key (user_id, day).",
+    columns: { day: "date", steps: "integer", active_kcal: "integer", distance_mi: "number" },
+  },
   body_metrics: {
     description: "Weigh-ins / measurements.",
     columns: { measured_on: "date", weight_lbs: "number", body_fat_pct: "number", waist_in: "number", notes: "text" },
@@ -104,6 +111,7 @@ Deno.serve(async (req) => {
       about: "Tracker API for Muse. Units: lbs, miles, inches, kcal. Dates YYYY-MM-DD. POST JSON with an action.",
       actions: {
         today: {}, summary: { from: "date?", to: "date?" },
+        health_sync: { date: "date? (default today)", steps: "number?", active_kcal: "number?", distance_mi: "number?", or: "{date, metric, value}" },
         log_exercise: { exercise: "name", sets: "[{reps, weight_lbs}]", date: "date? (default today)", note: "Preferred way to log lifts: adds to that day's workout." },
         select: { table: "name", filters: "{col: value | {op: value}} ops: eq,neq,gt,gte,lt,lte,like,ilike", order: "col or -col", limit: "number" },
         insert: { table: "name", rows: "object or array" },
@@ -127,7 +135,7 @@ Deno.serve(async (req) => {
   if (action === "today" || action === "summary") {
     const from = action === "today" ? today : body.from ?? today;
     const to = action === "today" ? today : body.to ?? today;
-    const [profile, days, food, workouts, cardio, weight] = await Promise.all([
+    const [profile, days, food, workouts, cardio, weight, activity] = await Promise.all([
       db.from("profiles").select("*").eq("user_id", OWNER).maybeSingle(),
       db.from("daily_summary").select("*").eq("user_id", OWNER).gte("day", from).lte("day", to).order("day"),
       action === "today" ? db.from("food_logs").select("*").eq("user_id", OWNER).eq("logged_on", today).order("created_at") : null,
@@ -135,11 +143,55 @@ Deno.serve(async (req) => {
       action === "today" ? db.from("cardio").select("*").eq("user_id", OWNER).eq("performed_on", today) : null,
       db.from("body_metrics").select("measured_on, weight_lbs").eq("user_id", OWNER).not("weight_lbs", "is", null)
         .order("measured_on", { ascending: false }).limit(1).maybeSingle(),
+      db.from("daily_activity").select("day, steps, active_kcal, distance_mi").eq("user_id", OWNER).gte("day", from).lte("day", to).order("day"),
     ]);
     return json({
-      date: today, targets: profile.data, days: days.data ?? [], latest_weight: weight.data,
+      date: today, targets: profile.data, days: days.data ?? [], latest_weight: weight.data, activity: activity.data ?? [],
       ...(action === "today" ? { food_logs: food?.data, workouts: workouts?.data, cardio: cardio?.data } : {}),
     });
+  }
+
+  if (action === "health_sync") {
+    // Lenient parsing: Shortcuts may send "8,432", "3.1 mi", or dates like "Dec 20, 2026".
+    const num = (v: unknown) => {
+      if (v === null || v === undefined || v === "") return undefined;
+      const n = Number(String(v).replace(/,/g, "").match(/-?\d+(\.\d+)?/)?.[0]);
+      return Number.isFinite(n) ? n : undefined;
+    };
+    const day = (v: unknown) => {
+      if (!v) return today;
+      const s = String(v).trim();
+      if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+      const d = new Date(s.replace(/\s+at\s+/i, " "));
+      return isNaN(d.getTime()) ? null : new Intl.DateTimeFormat("en-CA", { timeZone: Deno.env.get("OWNER_TZ") ?? "America/Los_Angeles" }).format(d);
+    };
+    const METRICS: Record<string, string> = { steps: "steps", step: "steps", active_kcal: "active_kcal", active_energy: "active_kcal", activeenergy: "active_kcal", distance_mi: "distance_mi", distance: "distance_mi" };
+    const entries = Array.isArray(body.days) ? body.days : [body];
+    const saved = [];
+    for (const e of entries) {
+      const d = day(e.date ?? e.day);
+      if (!d) return json({ error: `bad date '${e.date}'` }, 400);
+      const row: Record<string, unknown> = { user_id: OWNER, day: d, source: "apple_health", updated_at: new Date().toISOString() };
+      if (e.metric) {
+        const col = METRICS[String(e.metric).toLowerCase().replace(/[^a-z_]/g, "")];
+        if (!col) return json({ error: `unknown metric '${e.metric}' (use steps, active_kcal, distance_mi)` }, 400);
+        row[col] = num(e.value);
+      } else {
+        for (const k of ["steps", "active_kcal", "distance_mi"]) if (num(e[k]) !== undefined) row[k] = num(e[k]);
+      }
+      for (const k of ["steps", "active_kcal"]) if (typeof row[k] === "number") row[k] = Math.round(row[k] as number);
+      if (Object.keys(row).length <= 4) return json({ error: "nothing to save: send steps, active_kcal or distance_mi" }, 400);
+      // Totals only grow during a day, so for past days keep the larger number: a Shortcut that grabs
+      // "the last 48 hours" sees a partial first day and must not overwrite the full total. replace:true overrides.
+      if (d < today && !body.replace && !e.replace) {
+        const { data: old } = await db.from("daily_activity").select("steps, active_kcal, distance_mi").eq("user_id", OWNER).eq("day", d).maybeSingle();
+        for (const k of ["steps", "active_kcal", "distance_mi"]) if (typeof row[k] === "number" && old?.[k] != null && Number(old[k]) > (row[k] as number)) row[k] = Number(old[k]);
+      }
+      const { data, error } = await db.from("daily_activity").upsert(row, { onConflict: "user_id,day" }).select().single();
+      if (error) return json({ error: error.message }, 400);
+      saved.push(data);
+    }
+    return json({ ok: true, saved });
   }
 
   if (action === "log_exercise") {
