@@ -63,7 +63,7 @@ function Plan({ open }) {
                 <div className="title" style={{ fontSize: 15 }}>{e.name}</div>
                 <div className="meta">
                   {e.sets ?? 3}×{e.reps ?? 10}{e.weight_lbs ? ` @ ${e.weight_lbs}` : ''}
-                  {e.alternates?.length ? <> · <span className="icon-title" style={{ display: 'inline-flex', gap: 3 }}><ArrowLeftRight size={11} /> {e.alternates.join(', ')}</span></> : null}
+                  {e.alternates?.length ? <> · <span><ArrowLeftRight size={11} style={{ verticalAlign: '-1px' }} /> {e.alternates.join(', ')}</span></> : null}
                   {e.notes ? ` · ${e.notes}` : ''}
                 </div>
               </div>
