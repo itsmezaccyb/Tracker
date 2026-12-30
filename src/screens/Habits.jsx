@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { ChevronLeft, ChevronRight, Dumbbell, Footprints, Flame, Beef, CalendarCheck, Trophy } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Dumbbell, Footprints, Flame, Beef, CalendarCheck, Trophy, GraduationCap } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useQuery } from '../lib/data'
 import { today, ymd, parse } from '../lib/date'
@@ -30,6 +30,13 @@ const HABITS = {
     value: (d) => d.steps,
     show: (v, p) => (v ? `${Math.round(v).toLocaleString()} / ${(p?.steps_target || 10000).toLocaleString()} steps` : 'No steps synced'),
   },
+  study: {
+    label: 'Study', icon: GraduationCap, color: 'var(--carbs)', unit: 'reviews',
+    legend: ['No study', '1–9 cards', '10–24', '25–49', '50–99', '100+ cards'],
+    level: (v) => (v <= 0 ? 0 : v < 10 ? 1 : v < 25 ? 2 : v < 50 ? 3 : v < 100 ? 4 : 5),
+    value: (d) => d.reviews,
+    show: (v) => (v ? `${v} card review${v === 1 ? '' : 's'}` : 'No study'),
+  },
   calories: {
     label: 'Calories', icon: Flame, color: 'var(--fat)', unit: 'kcal',
     legend: ['Not logged', '25%+ off', '15–25% off', '10–15% off', '5–10% off', 'On target'],
@@ -58,28 +65,32 @@ const cellColor = (color, lvl) =>
   lvl ? `color-mix(in srgb, ${color} ${MIX[lvl]}%, var(--card2))` : 'var(--card2)'
 
 // Year grid section, shown on the Progress tab.
-export default function Habits({ profile }) {
+// only = show a single habit without the picker (e.g. the Study tab).
+export default function Habits({ profile, only }) {
   const thisYear = parse(today()).getFullYear()
   const [year, setYear] = useState(thisYear)
-  const [habit, setHabit] = useState(() => { const h = localStorage.getItem('tracker:habit'); return HABITS[h] ? h : 'training' })
+  const [picked_, setHabit] = useState(() => { const h = localStorage.getItem('tracker:habit'); return HABITS[h] ? h : 'training' })
+  const habit = only ?? picked_
   const [picked, setPicked] = useState(null)
   const from = `${year}-01-01`, to = `${year}-12-31`
 
   const workouts = useQuery(() => supabase.from('workouts').select('performed_on, duration_min').gte('performed_on', from).lte('performed_on', to), [year])
   const cardio = useQuery(() => supabase.from('cardio').select('performed_on, duration_min').gte('performed_on', from).lte('performed_on', to), [year])
   const activity = useQuery(() => supabase.from('daily_activity').select('day, steps').gte('day', from).lte('day', to), [year])
+  const study = useQuery(() => supabase.from('study_days').select('day, reviews').gte('day', from).lte('day', to), [year])
   const food = useQuery(() => supabase.from('daily_summary').select('day, calories, protein_g').gte('day', from).lte('day', to), [year])
 
   // date → { trainMin, steps, calories, protein }
   const days = useMemo(() => {
     const m = {}
-    const get = (d) => (m[d] ??= { trainMin: 0, steps: 0, calories: 0, protein: 0 })
+    const get = (d) => (m[d] ??= { trainMin: 0, steps: 0, calories: 0, protein: 0, reviews: 0 })
     for (const w of workouts.data ?? []) get(w.performed_on).trainMin += Number(w.duration_min) || 45 // untimed workout ≈ 45 min
     for (const c of cardio.data ?? []) get(c.performed_on).trainMin += Number(c.duration_min) || 0
     for (const a of activity.data ?? []) get(a.day).steps = Number(a.steps) || 0
+    for (const s of study.data ?? []) get(s.day).reviews = Number(s.reviews) || 0
     for (const f of food.data ?? []) { get(f.day).calories = Number(f.calories); get(f.day).protein = Number(f.protein_g) }
     return m
-  }, [workouts.data, cardio.data, activity.data, food.data])
+  }, [workouts.data, cardio.data, activity.data, study.data, food.data])
 
   const H = HABITS[habit]
   const t = today()
@@ -110,7 +121,7 @@ export default function Habits({ profile }) {
   return (
     <>
       <div className="section-head">
-        <h2>Habit tracker</h2>
+        <h2>{only ? `${HABITS[only].label} tracker` : 'Habit tracker'}</h2>
         <div className="row" style={{ gap: 6 }}>
           <button className="iconbtn" onClick={() => setYear(year - 1)} aria-label="Previous year"><ChevronLeft size={20} /></button>
           <span className="btn sm" style={{ background: 'var(--card)', minWidth: 72 }}>{year}</span>
@@ -118,7 +129,7 @@ export default function Habits({ profile }) {
         </div>
       </div>
 
-      <div className="habit-picker">
+      {!only && <div className="habit-picker">
         {Object.entries(HABITS).map(([k, h]) => {
           const Ico = h.icon
           return (
@@ -127,7 +138,7 @@ export default function Habits({ profile }) {
             </button>
           )
         })}
-      </div>
+      </div>}
 
       <div className="dash habits-dash">
         <div className="card">
@@ -158,7 +169,7 @@ export default function Habits({ profile }) {
             ))}
           </div>
           <div className="grid3">
-            <Stat icon={CalendarCheck} label={habit === 'calories' ? 'Days on target' : habit === 'protein' ? 'Days ≥85%' : habit === 'steps' ? 'Days at goal' : 'Days done'} value={stats.hit} />
+            <Stat icon={CalendarCheck} label={habit === 'calories' ? 'Days on target' : habit === 'protein' ? 'Days ≥85%' : habit === 'steps' ? 'Days at goal' : habit === 'study' ? 'Days studied' : 'Days done'} value={stats.hit} />
             <Stat icon={Flame} label="Current streak" value={stats.cur} />
             <Stat icon={Trophy} label="Best streak" value={stats.best} />
           </div>

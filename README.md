@@ -60,3 +60,6 @@ muse/                        Muse setup + OpenAPI spec
 
 ## Apple Health steps
 An iPhone Shortcut syncs daily steps every night. Setup: [muse/HEALTH_SYNC.md](muse/HEALTH_SYNC.md).
+
+## Study (flashcards)
+The Study tab has Anki-style spaced repetition: decks, Again/Hard/Good/Easy grading, speech for language decks, bulk import (`front ; back` per line), a starter Spanish deck, and a study-days tracker. Muse can add cards with the `add_cards` action.

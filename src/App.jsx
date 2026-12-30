@@ -9,11 +9,13 @@ import Today from './screens/Today'
 import Food from './screens/Food'
 import Train from './screens/Train'
 import Progress from './screens/Progress'
+import Study from './screens/Study'
 
 const TABS = [
   ['today', 'Today', Icons.today],
   ['food', 'Food', Icons.food],
   ['train', 'Train', Icons.train],
+  ['study', 'Study', Icons.study],
   ['progress', 'Progress', Icons.progress],
 ]
 
@@ -64,6 +66,7 @@ function Main({ session }) {
       {tab === 'today' && <Today {...p} />}
       {tab === 'food' && <Food {...p} />}
       {tab === 'train' && <Train {...p} />}
+      {tab === 'study' && <Study {...p} />}
       {tab === 'progress' && <Progress {...p} />}
 
       <nav className="tabs">

@@ -1,4 +1,4 @@
-import { House, Utensils, Dumbbell, TrendingUp, Grid3x3 } from 'lucide-react'
+import { House, Utensils, Dumbbell, TrendingUp, Grid3x3, GraduationCap } from 'lucide-react'
 import { useEffect } from 'react'
 
 export function Sheet({ title, onClose, children, right }) {
@@ -122,4 +122,4 @@ export function Bars({ data, target, height = 120 }) {
   )
 }
 
-export const Icons = { today: House, food: Utensils, train: Dumbbell, progress: TrendingUp, habits: Grid3x3 }
+export const Icons = { today: House, food: Utensils, train: Dumbbell, progress: TrendingUp, habits: Grid3x3, study: GraduationCap }

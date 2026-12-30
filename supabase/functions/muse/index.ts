@@ -17,6 +17,7 @@
 //   health_sync  { date?, steps?, active_kcal?, distance_mi? }       Apple Health daily totals (overwrites that day)
 //                { date, metric: "steps"|"active_kcal"|"distance_mi", value }   one metric at a time (iOS Shortcut)
 //                past days keep the larger of old/new value unless replace: true
+//   add_cards    { deck, cards: [{front, back, notes?}], reverse?, lang? }  flashcards; creates the deck if missing
 //
 // user_id is always forced to OWNER_USER_ID, so Muse can only touch the owner's data.
 
@@ -73,6 +74,14 @@ const TABLES: Record<string, { description: string; columns: Record<string, stri
     description: "Per-day totals synced from Apple Health (read-only for Muse; written by the phone's Shortcut). Primary key (user_id, day).",
     columns: { day: "date", steps: "integer", active_kcal: "integer", distance_mi: "number" },
   },
+  decks: {
+    description: "Flashcard decks (spaced repetition, like Anki). Prefer action add_cards, which creates decks by name.",
+    columns: { name: "text (required, unique)", description: "text", lang: "BCP-47 language of the card front, e.g. es-ES (for speech)", new_per_day: "integer (default 20)" },
+  },
+  cards: {
+    description: "Flashcards. Only set deck_id, front, back, notes (and reversed). The app manages scheduling columns: state, due, interval_days, ease, step, reps, lapses.",
+    columns: { deck_id: "uuid (required)", front: "text (required)", back: "text (required)", notes: "text", reversed: "boolean (front is the translation)", suspended: "boolean" },
+  },
   body_metrics: {
     description: "Weigh-ins / measurements.",
     columns: { measured_on: "date", weight_lbs: "number", body_fat_pct: "number", waist_in: "number", notes: "text" },
@@ -112,6 +121,7 @@ Deno.serve(async (req) => {
       actions: {
         today: {}, summary: { from: "date?", to: "date?" },
         health_sync: { date: "date? (default today)", steps: "number?", active_kcal: "number?", distance_mi: "number?", or: "{date, metric, value}" },
+        add_cards: { deck: "deck name (created if missing)", cards: "[{front, back, notes?}] front = target language (e.g. Spanish)", reverse: "boolean? also add back→front cards", lang: "e.g. es-ES, only used when creating the deck" },
         log_exercise: { exercise: "name", sets: "[{reps, weight_lbs}]", date: "date? (default today)", note: "Preferred way to log lifts: adds to that day's workout." },
         select: { table: "name", filters: "{col: value | {op: value}} ops: eq,neq,gt,gte,lt,lte,like,ilike", order: "col or -col", limit: "number" },
         insert: { table: "name", rows: "object or array" },
@@ -135,7 +145,7 @@ Deno.serve(async (req) => {
   if (action === "today" || action === "summary") {
     const from = action === "today" ? today : body.from ?? today;
     const to = action === "today" ? today : body.to ?? today;
-    const [profile, days, food, workouts, cardio, weight, activity] = await Promise.all([
+    const [profile, days, food, workouts, cardio, weight, activity, study, decks, deckStats] = await Promise.all([
       db.from("profiles").select("*").eq("user_id", OWNER).maybeSingle(),
       db.from("daily_summary").select("*").eq("user_id", OWNER).gte("day", from).lte("day", to).order("day"),
       action === "today" ? db.from("food_logs").select("*").eq("user_id", OWNER).eq("logged_on", today).order("created_at") : null,
@@ -144,9 +154,13 @@ Deno.serve(async (req) => {
       db.from("body_metrics").select("measured_on, weight_lbs").eq("user_id", OWNER).not("weight_lbs", "is", null)
         .order("measured_on", { ascending: false }).limit(1).maybeSingle(),
       db.from("daily_activity").select("day, steps, active_kcal, distance_mi").eq("user_id", OWNER).gte("day", from).lte("day", to).order("day"),
+      db.from("study_days").select("day, reviews").eq("user_id", OWNER).gte("day", from).lte("day", to).order("day"),
+      db.from("decks").select("id, name").eq("user_id", OWNER),
+      db.from("deck_stats").select("deck_id, total, new_count, learn_due, review_due").eq("user_id", OWNER),
     ]);
+    const deckList = (decks.data ?? []).map((d: any) => ({ name: d.name, ...((deckStats.data ?? []).find((x: any) => x.deck_id === d.id) ?? {}), deck_id: undefined }));
     return json({
-      date: today, targets: profile.data, days: days.data ?? [], latest_weight: weight.data, activity: activity.data ?? [],
+      date: today, targets: profile.data, days: days.data ?? [], latest_weight: weight.data, activity: activity.data ?? [], study: study.data ?? [], decks: deckList,
       ...(action === "today" ? { food_logs: food?.data, workouts: workouts?.data, cardio: cardio?.data } : {}),
     });
   }
@@ -192,6 +206,24 @@ Deno.serve(async (req) => {
       saved.push(data);
     }
     return json({ ok: true, saved });
+  }
+
+  if (action === "add_cards") {
+    const name = String(body.deck ?? "").trim();
+    const cards = (Array.isArray(body.cards) ? body.cards : []).filter((c: any) => c?.front && c?.back);
+    if (!name || !cards.length) return json({ error: "deck (name) and cards [{front, back}] required" }, 400);
+    let { data: deck } = await db.from("decks").select("id, name").eq("user_id", OWNER).eq("name", name).maybeSingle();
+    if (!deck) {
+      const r = await db.from("decks").insert({ user_id: OWNER, name, lang: body.lang ?? null, description: body.description ?? null }).select("id, name").single();
+      if (r.error) return json({ error: r.error.message }, 400);
+      deck = r.data;
+    }
+    const rows = cards.flatMap((c: any) => {
+      const base = { user_id: OWNER, deck_id: deck!.id, front: String(c.front).trim(), back: String(c.back).trim(), notes: c.notes ?? null };
+      return body.reverse ? [base, { ...base, front: base.back, back: base.front, reversed: true }] : [base];
+    });
+    const { error } = await db.from("cards").insert(rows);
+    return error ? json({ error: error.message }, 400) : json({ ok: true, deck, added: rows.length });
   }
 
   if (action === "log_exercise") {

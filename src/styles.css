@@ -82,7 +82,7 @@ label { display: block; font-size: 13px; color: var(--muted); margin: 0 0 6px 2p
   border-top: 1px solid var(--line); display: flex; justify-content: space-around;
   padding: 8px 8px calc(var(--safe-bottom) + 8px);
 }
-.tabs button { background: none; border: 0; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; font-weight: 700; padding: 4px 14px; cursor: pointer; }
+.tabs button { background: none; border: 0; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; font-weight: 700; padding: 4px 6px; cursor: pointer; flex: 1; min-width: 0; }
 .tabs button svg { width: 26px; height: 26px; }
 .tabs button.on { color: var(--accent); }
 
@@ -125,7 +125,7 @@ label { display: block; font-size: 13px; color: var(--muted); margin: 0 0 6px 2p
   }
   .tabs .brand { display: block; font-size: 26px; font-weight: 900; letter-spacing: -0.04em; padding: 0 12px 24px; }
   .tabs .brand span { color: var(--accent); }
-  .tabs button { flex-direction: row; justify-content: flex-start; gap: 12px; font-size: 15px; padding: 11px 12px; border-radius: 12px; width: 100%; }
+  .tabs button { flex: none; flex-direction: row; justify-content: flex-start; gap: 12px; font-size: 15px; padding: 11px 12px; border-radius: 12px; width: 100%; }
   .tabs button svg { width: 22px; height: 22px; }
   .tabs button:hover { background: var(--card); color: var(--text); }
   .tabs button.on { background: var(--card); }
@@ -155,7 +155,7 @@ label { display: block; font-size: 13px; color: var(--muted); margin: 0 0 6px 2p
 .icon-title { display: flex; align-items: center; gap: 8px; }
 
 /* ───────────────────────── habit tracker grid ───────────────────────── */
-.habit-picker { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+.habit-picker { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
 .habit-picker button {
   border: 0; background: var(--card); color: var(--muted); border-radius: 14px; padding: 10px 4px; font-weight: 700; font-size: 12px;
   display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer;
@@ -203,3 +203,39 @@ input[type='date']::-webkit-date-and-time-value { text-align: left; }
 .card h2 .chip { min-width: 0; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: 0.04em; }
 .card h2 > span:first-child { min-width: 0; overflow-wrap: anywhere; }
 .topbar h1 { overflow-wrap: anywhere; }
+
+/* ───────────────────────── study / flashcards ───────────────────────── */
+input[type='checkbox'] { width: 20px; height: 20px; padding: 0; flex: none; accent-color: var(--accent); appearance: auto; -webkit-appearance: checkbox; }
+textarea { resize: vertical; font-size: 16px; line-height: 1.45; }
+.btn:disabled { opacity: 0.5; cursor: default; }
+.habit-picker button { font-size: 11px; min-width: 0; overflow-wrap: anywhere; }
+.deck-name { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.deck-counts { display: flex; gap: 14px; margin: 12px 0 14px; font-size: 14px; font-weight: 600; }
+.deck-counts b { font-size: 18px; font-weight: 800; margin-right: 2px; }
+.deck-counts .cur { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
+.review-top .deck-counts span { font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+.review {
+  position: fixed; inset: 0; z-index: 60; background: var(--bg); display: flex; flex-direction: column;
+  padding: calc(var(--safe-top) + 10px) 16px calc(var(--safe-bottom) + 14px); animation: fade 0.15s;
+}
+.review-top { display: flex; align-items: center; justify-content: space-between; max-width: 680px; width: 100%; margin: 0 auto; }
+.review-card {
+  flex: 1; max-width: 680px; width: 100%; margin: 12px auto; background: var(--card); border-radius: 24px; padding: 28px 22px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 10px;
+  position: relative; overflow-y: auto; cursor: pointer; min-height: 0;
+}
+.review-card .face { font-size: clamp(26px, 7vw, 40px); font-weight: 800; letter-spacing: -0.02em; overflow-wrap: anywhere; line-height: 1.15; }
+.review-card .face.faded { font-size: clamp(20px, 5vw, 28px); color: var(--muted); }
+.review-card hr { width: 60%; border: 0; border-top: 1px solid var(--line); margin: 10px 0; }
+.review-notes { font-size: 15px; max-width: 460px; overflow-wrap: anywhere; }
+.review-deck { position: absolute; top: 16px; left: 0; right: 0; }
+.review-card .speak { position: absolute; bottom: 14px; right: 14px; background: var(--card2); color: var(--text); }
+.review-actions { max-width: 680px; width: 100%; margin: 0 auto; }
+.rate {
+  border: 0; border-radius: 14px; padding: 12px 4px; background: color-mix(in srgb, var(--rc) 16%, var(--card)); color: var(--rc);
+  font-weight: 800; font-size: 15px; display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer;
+}
+.rate small { font-size: 12px; font-weight: 700; color: var(--muted); }
+.rate:active { transform: scale(0.96); }
+@media (min-width: 900px) { .review { left: 220px; } .rate:hover { filter: brightness(1.2); } }
