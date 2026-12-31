@@ -6,7 +6,6 @@ import { today, addDays } from '../lib/date'
 import { schedule, fmtNext, nextCard, speak, LEARN_AHEAD_MIN, parseCards } from '../lib/srs'
 import { STARTERS } from '../lib/starterDecks'
 import { DeckSheet, CardsSheet, insertCards } from '../components/StudySheets'
-import Habits from './Habits'
 
 export default function Study({ profile }) {
   const [sheet, setSheet] = useState(null) // { kind: 'deck' | 'cards', deck?, tab? }
@@ -94,8 +93,6 @@ export default function Study({ profile }) {
           )
         })}
       </div>
-
-      <Habits profile={profile} only="study" />
 
       {sheet?.kind === 'deck' && <DeckSheet deck={sheet.deck} onClose={() => setSheet(null)} onStarter={startStarter} />}
       {sheet?.kind === 'cards' && (
