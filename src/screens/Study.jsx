@@ -71,11 +71,11 @@ export default function Study({ profile }) {
           return (
             <div key={d.id} className="card deck">
               <div className="row between" style={{ alignItems: 'flex-start' }}>
-                <div style={{ minWidth: 0 }}>
+                <div style={{ minWidth: 0, flex: 1 }}>
                   <div className="deck-name">{d.name}</div>
-                  <div className="small muted">{c.total} cards{d.description ? ` · ${d.description}` : ''}</div>
+                  <div className="small muted deck-desc">{c.total} cards{d.description ? ` · ${d.description}` : ''}</div>
                 </div>
-                <div className="row" style={{ gap: 6 }}>
+                <div className="row" style={{ gap: 6, flex: 'none' }}>
                   <button className="iconbtn" style={{ background: 'var(--card2)' }} onClick={() => setSheet({ kind: 'cards', deck: d, tab: 'add' })} aria-label="Add cards"><Plus size={20} /></button>
                   <button className="iconbtn" style={{ background: 'var(--card2)' }} onClick={() => setSheet({ kind: 'cards', deck: d, tab: 'browse' })} aria-label="Manage deck"><Settings2 size={18} /></button>
                 </div>
