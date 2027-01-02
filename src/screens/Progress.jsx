@@ -36,7 +36,7 @@ export default function Progress({ profile, open }) {
   const week = (start) => Array.from({ length: 7 }, (_, i) => addDays(start, i))
   const stats = (ds) => {
     const rows = ds.map((d) => map[d]).filter(Boolean)
-    const logged = rows.filter((r) => r.calories > 0)
+    const logged = rows.filter((r) => r.calories > 0 && r.food_complete) // only fully logged days
     return {
       avgCal: logged.length ? Math.round(logged.reduce((a, r) => a + Number(r.calories), 0) / logged.length) : 0,
       avgP: logged.length ? Math.round(logged.reduce((a, r) => a + Number(r.protein_g), 0) / logged.length) : 0,
@@ -47,7 +47,7 @@ export default function Progress({ profile, open }) {
   }
   const thisW = stats(week(monday))
   const lastW = stats(week(addDays(monday, -7)))
-  const bars = week(monday).map((d) => ({ label: DAYS[parse(d).getDay()][0], value: Number(map[d]?.calories ?? 0) }))
+  const bars = week(monday).map((d) => ({ label: DAYS[parse(d).getDay()][0], value: Number(map[d]?.calories ?? 0), dim: map[d] && !map[d].food_complete }))
   const streak = computeStreak(days.data)
 
   return (
@@ -79,7 +79,10 @@ export default function Progress({ profile, open }) {
       <div className="card">
         <h2><span>This week</span>{streak > 0 && <span className="chip on icon-chip"><Flame size={13} /> {streak} day streak</span>}</h2>
         <Bars data={bars} target={profile?.calorie_target} />
-        <div className="grid2" style={{ marginTop: 16 }}>
+        <div className="small muted" style={{ marginTop: 10 }}>
+          Averages use {thisW.daysLogged} fully logged day{thisW.daysLogged === 1 ? '' : 's'} this week. Faded bars are days not marked complete.
+        </div>
+        <div className="grid2" style={{ marginTop: 12 }}>
           <Stat label="Avg calories" v={thisW.avgCal} prev={lastW.avgCal} />
           <Stat label="Avg protein" v={thisW.avgP} prev={lastW.avgP} unit="g" />
           <Stat label="Workouts" v={thisW.workouts} prev={lastW.workouts} />

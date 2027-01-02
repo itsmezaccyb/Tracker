@@ -40,10 +40,10 @@ paths:
               properties:
                 action:
                   type: string
-                  enum: [today, summary, log_exercise, health_sync, add_cards, select, insert, update, delete]
+                  enum: [today, summary, log_exercise, health_sync, add_cards, complete_day, select, insert, update, delete]
                 table:
                   type: string
-                  enum: [profiles, food_logs, foods, exercises, workout_plans, plan_days, workouts, workout_sets, cardio, daily_activity, decks, cards, body_metrics]
+                  enum: [profiles, food_logs, foods, exercises, workout_plans, plan_days, workouts, workout_sets, cardio, daily_activity, food_days, decks, cards, body_metrics]
                 rows:
                   description: For insert. One object or an array of objects.
                   oneOf: [{ type: object }, { type: array, items: { type: object } }]

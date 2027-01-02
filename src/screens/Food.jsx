@@ -2,10 +2,27 @@ import { useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useQuery, sum, save } from '../lib/data'
 import { today, addDays, pretty } from '../lib/date'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Check } from 'lucide-react'
 import { MacroBar, Sheet, Field, Num } from '../components/ui'
 
 const MEALS = ['breakfast', 'lunch', 'dinner', 'snack']
+
+// "Day fully logged" check. Only complete days count toward averages and the calorie/protein habits.
+export function DayComplete({ date }) {
+  const q = useQuery(() => supabase.from('food_days').select('complete').eq('day', date).maybeSingle(), [date])
+  const on = !!q.data?.complete
+  const toggle = () => save(supabase.from('food_days').upsert({ day: date, complete: !on, updated_at: new Date().toISOString() }))
+  if (q.loading) return <div className="daydone" style={{ visibility: 'hidden' }} />
+  return (
+    <button className={`daydone ${on ? 'on' : ''}`} onClick={toggle}>
+      <span className={`check ${on ? 'on' : ''}`}>{on && <Check size={15} strokeWidth={3.5} />}</span>
+      <span className="grow">
+        <b>{on ? 'Day fully logged' : 'Mark day as fully logged'}</b>
+        <small>{on ? 'Counts toward your averages' : 'Only fully logged days count in averages'}</small>
+      </span>
+    </button>
+  )
+}
 
 export default function Food({ profile, open }) {
   const [date, setDate] = useState(today())
@@ -41,6 +58,7 @@ export default function Food({ profile, open }) {
               <MacroBar label="C" value={sum(logs.data, 'carbs_g')} target={profile?.carbs_target} color="var(--carbs)" />
               <MacroBar label="F" value={sum(logs.data, 'fat_g')} target={profile?.fat_target} color="var(--fat)" />
             </div>
+            <DayComplete date={date} />
           </div>
           <div className="cardgrid">
           {MEALS.map((m) => {

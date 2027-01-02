@@ -25,7 +25,7 @@ export function useQuery(fn, deps = []) {
 }
 
 // Live updates: when Muse (or another device) writes, refresh the app.
-const TABLES = ['profiles', 'foods', 'food_logs', 'workout_plans', 'plan_days', 'workouts', 'workout_sets', 'cardio', 'body_metrics', 'exercises', 'daily_activity', 'decks', 'cards', 'reviews']
+const TABLES = ['profiles', 'foods', 'food_logs', 'workout_plans', 'plan_days', 'workouts', 'workout_sets', 'cardio', 'body_metrics', 'exercises', 'daily_activity', 'decks', 'cards', 'reviews', 'food_days']
 export function useLiveSync(enabled) {
   useEffect(() => {
     if (!enabled) return

@@ -17,6 +17,7 @@
 //   health_sync  { date?, steps?, active_kcal?, distance_mi? }       Apple Health daily totals (overwrites that day)
 //                { date, metric: "steps"|"active_kcal"|"distance_mi", value }   one metric at a time (iOS Shortcut)
 //                past days keep the larger of old/new value unless replace: true
+//   complete_day { date?, complete? }                 mark a day's food as fully logged (only complete days count in averages)
 //   add_cards    { deck, cards: [{front, back, notes?}], reverse?, lang? }  flashcards; creates the deck if missing
 //
 // user_id is always forced to OWNER_USER_ID, so Muse can only touch the owner's data.
@@ -38,6 +39,10 @@ const TABLES: Record<string, { description: string; columns: Record<string, stri
       name: "text (required)", servings: "number (default 1)", calories: "integer", protein_g: "number",
       carbs_g: "number", fat_g: "number", food_id: "uuid of saved food (optional)", notes: "text",
     },
+  },
+  food_days: {
+    description: "Marks a day's food log as complete (fully logged). Only complete days count toward calorie/protein averages. Use action complete_day.",
+    columns: { day: "date", complete: "boolean" },
   },
   foods: {
     description: "Saved foods / meals for quick re-logging. Macros per serving.",
@@ -121,6 +126,7 @@ Deno.serve(async (req) => {
       actions: {
         today: {}, summary: { from: "date?", to: "date?" },
         health_sync: { date: "date? (default today)", steps: "number?", active_kcal: "number?", distance_mi: "number?", or: "{date, metric, value}" },
+        complete_day: { date: "date? (default today)", complete: "boolean? (default true)", note: "Call when the user says they're done logging food for the day." },
         add_cards: { deck: "deck name (created if missing)", cards: "[{front, back, notes?}] front = target language (e.g. Spanish)", reverse: "boolean? also add back→front cards", lang: "e.g. es-ES, only used when creating the deck" },
         log_exercise: { exercise: "name", sets: "[{reps, weight_lbs}]", date: "date? (default today)", note: "Preferred way to log lifts: adds to that day's workout." },
         select: { table: "name", filters: "{col: value | {op: value}} ops: eq,neq,gt,gte,lt,lte,like,ilike", order: "col or -col", limit: "number" },
@@ -206,6 +212,14 @@ Deno.serve(async (req) => {
       saved.push(data);
     }
     return json({ ok: true, saved });
+  }
+
+  if (action === "complete_day") {
+    const day = body.date ?? today;
+    const { data, error } = await db.from("food_days")
+      .upsert({ user_id: OWNER, day, complete: body.complete ?? true, updated_at: new Date().toISOString() }, { onConflict: "user_id,day" })
+      .select().single();
+    return error ? json({ error: error.message }, 400) : json({ ok: true, data });
   }
 
   if (action === "add_cards") {

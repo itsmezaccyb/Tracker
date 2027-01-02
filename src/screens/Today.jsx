@@ -6,6 +6,7 @@ import { Flame, Settings, Utensils, Dumbbell, Footprints, Scale, Check, Plus } f
 
 const norm = (s) => (s ?? '').toLowerCase().trim()
 import { Ring, MacroBar } from '../components/ui'
+import { DayComplete } from './Food'
 
 export function computeStreak(days) {
   const active = new Set((days ?? []).filter((d) => d.calories > 0 || d.workouts > 0 || d.cardio_sessions > 0).map((d) => d.day))
@@ -177,6 +178,7 @@ export default function Today({ profile, open }) {
           </div>
         ))}
         {food.data && !food.data.length && <div className="empty">Nothing logged yet</div>}
+        {food.data?.length > 0 && <DayComplete date={t} />}
       </div>
 
       {steps.data && <StepsCard row={steps.data} goal={profile?.steps_target || 10000} t={t} />}

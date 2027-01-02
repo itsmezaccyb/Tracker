@@ -39,14 +39,14 @@ const HABITS = {
   },
   calories: {
     label: 'Calories', icon: Flame, color: 'var(--fat)', unit: 'kcal',
-    legend: ['Not logged', '25%+ off', '15–25% off', '10–15% off', '5–10% off', 'On target'],
+    legend: ['Not fully logged', '25%+ off', '15–25% off', '10–15% off', '5–10% off', 'On target'],
     level: (v, p) => {
       if (!v) return 0
       const off = Math.abs(v - (p?.calorie_target || 2200)) / (p?.calorie_target || 2200)
       return off > 0.25 ? 1 : off > 0.15 ? 2 : off > 0.1 ? 3 : off > 0.05 ? 4 : 5
     },
-    value: (d) => d.calories,
-    show: (v, p) => (v ? `${Math.round(v)} / ${p?.calorie_target ?? '–'} kcal` : 'Not logged'),
+    value: (d) => (d.complete ? d.calories : 0), // partial days don't count
+    show: (v, p, d) => (v ? `${Math.round(v)} / ${p?.calorie_target ?? '–'} kcal` : d?.calories ? `Not marked fully logged (${Math.round(d.calories)} kcal so far)` : 'Not logged'),
   },
   protein: {
     label: 'Protein', icon: Beef, color: 'var(--protein)', unit: 'g',
@@ -56,8 +56,9 @@ const HABITS = {
       const pct = v / (p?.protein_target || 180)
       return pct < 0.5 ? 1 : pct < 0.7 ? 2 : pct < 0.85 ? 3 : pct < 1 ? 4 : 5
     },
-    value: (d) => d.protein,
-    show: (v, p) => (v ? `${Math.round(v)} / ${p?.protein_target ?? '–'} g protein` : 'Not logged'),
+    // partial days only count once the goal is already hit
+    value: (d, p) => (d.complete || d.protein >= (p?.protein_target || 180) ? d.protein : 0),
+    show: (v, p, d) => (v ? `${Math.round(v)} / ${p?.protein_target ?? '–'} g protein` : d?.protein ? `Not marked fully logged (${Math.round(d.protein)} g so far)` : 'Not logged'),
   },
 }
 
@@ -78,7 +79,7 @@ export default function Habits({ profile, only }) {
   const cardio = useQuery(() => supabase.from('cardio').select('performed_on, duration_min').gte('performed_on', from).lte('performed_on', to), [year])
   const activity = useQuery(() => supabase.from('daily_activity').select('day, steps').gte('day', from).lte('day', to), [year])
   const study = useQuery(() => supabase.from('study_days').select('day, reviews').gte('day', from).lte('day', to), [year])
-  const food = useQuery(() => supabase.from('daily_summary').select('day, calories, protein_g').gte('day', from).lte('day', to), [year])
+  const food = useQuery(() => supabase.from('daily_summary').select('day, calories, protein_g, food_complete').gte('day', from).lte('day', to), [year])
 
   // date → { trainMin, steps, calories, protein }
   const days = useMemo(() => {
@@ -88,13 +89,13 @@ export default function Habits({ profile, only }) {
     for (const c of cardio.data ?? []) get(c.performed_on).trainMin += Number(c.duration_min) || 0
     for (const a of activity.data ?? []) get(a.day).steps = Number(a.steps) || 0
     for (const s of study.data ?? []) get(s.day).reviews = Number(s.reviews) || 0
-    for (const f of food.data ?? []) { get(f.day).calories = Number(f.calories); get(f.day).protein = Number(f.protein_g) }
+    for (const f of food.data ?? []) { get(f.day).calories = Number(f.calories); get(f.day).protein = Number(f.protein_g); get(f.day).complete = !!f.food_complete }
     return m
   }, [workouts.data, cardio.data, activity.data, study.data, food.data])
 
   const H = HABITS[habit]
   const t = today()
-  const levelOf = (date) => (days[date] ? H.level(H.value(days[date]), profile) : 0)
+  const levelOf = (date) => (days[date] ? H.level(H.value(days[date], profile), profile) : 0)
 
   // Stats: days hit, current streak, best streak, per-month counts
   const stats = useMemo(() => {
@@ -153,7 +154,7 @@ export default function Habits({ profile, only }) {
           </div>
           <div className="small" style={{ marginTop: 12, minHeight: 20 }}>
             {picked
-              ? <><b>{parse(picked).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}</b> <span className="muted">· {H.show(days[picked] ? H.value(days[picked]) : 0, profile)}</span></>
+              ? <><b>{parse(picked).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}</b> <span className="muted">· {H.show(days[picked] ? H.value(days[picked], profile) : 0, profile, days[picked])}</span></>
               : <span className="muted">Tap a square for details. Bottom row = days hit per month.</span>}
           </div>
         </div>

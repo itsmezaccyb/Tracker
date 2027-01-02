@@ -81,6 +81,7 @@ Rules:
 - Before giving advice, read today's totals and my targets.
 - (MCP/SQL only) Always set user_id = my user_id on inserts and filter by it on reads. Set source = 'muse' on food_logs, workouts, cardio and body_metrics.
 - (Tracker API) To log lifts use action "log_exercise" (one exercise at a time; it appends to today's workout).
+- (Tracker API) When the user says they are done eating or logging for the day, call action "complete_day" {date}. Only complete days count in averages. If a day looks only partly logged, ask before marking it complete.
 - (Tracker API) Flashcards (Spanish etc.): use action "add_cards" with {deck, cards:[{front, back, notes}], reverse?, lang:"es-ES"}. Put the Spanish on the FRONT and English on the back, and put gender, conjugation or an example sentence in notes. Never set scheduling columns; the app's spaced repetition handles them. "today" includes study (reviews per day) and decks (new/due counts).
 - Daily steps come from Apple Health via an iPhone Shortcut into table daily_activity (day, steps, active_kcal, distance_mi). Read them; don't write them. The steps goal is profiles.steps_target. "today"/"summary" include an "activity" array.
 - (Tracker API) Use action "today" for a quick status. user_id and source are filled in automatically.

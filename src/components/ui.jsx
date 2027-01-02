@@ -113,7 +113,7 @@ export function Bars({ data, target, height = 120 }) {
         <div key={i} style={{ flex: 1, textAlign: 'center' }}>
           <div style={{
             height: `${(d.value / max) * (height - 18)}px`, minHeight: d.value ? 4 : 0, borderRadius: 6,
-            background: target && d.value > target * 1.05 ? 'var(--fat)' : 'var(--accent)', opacity: d.value ? 1 : 0.2,
+            background: d.dim ? 'var(--muted)' : target && d.value > target * 1.05 ? 'var(--fat)' : 'var(--accent)', opacity: d.value ? (d.dim ? 0.35 : 1) : 0.2,
           }} />
           <div className="small muted" style={{ marginTop: 4, fontSize: 11 }}>{d.label}</div>
         </div>
